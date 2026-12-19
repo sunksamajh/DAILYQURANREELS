@@ -857,7 +857,28 @@
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     }
 
-    function drawBackground(ctx, darkAlpha = 0.62, customDrawer = null) {
+    function drawDarkScrim(ctx, darkAlpha = 0.68) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = 1;
+      ctx.shadowBlur = 0;
+
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, `rgba(5, 8, 17, ${Math.min(0.92, darkAlpha + 0.14)})`);
+      grad.addColorStop(0.45, `rgba(5, 8, 17, ${darkAlpha})`);
+      grad.addColorStop(1, `rgba(5, 8, 17, ${Math.min(0.96, darkAlpha + 0.22)})`);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      const vig = ctx.createRadialGradient(W / 2, H * 0.45, W * 0.18, W / 2, H * 0.5, W * 0.85);
+      vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+      vig.addColorStop(1, 'rgba(0, 0, 0, 0.48)');
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+
+    function drawBackground(ctx, darkAlpha = 0.68, customDrawer = null) {
       if (typeof customDrawer === 'function') {
         customDrawer(ctx, darkAlpha);
         return;
@@ -867,7 +888,7 @@
       } else {
         drawGradientBg(ctx);
       }
-      ctx.fillStyle = `rgba(0,0,0,${darkAlpha})`; ctx.fillRect(0, 0, W, H);
+      drawDarkScrim(ctx, darkAlpha);
     }
 
     function renderOutroScene(ctx, elapsed, fadeIn = 1, customDrawer = null) {
@@ -875,7 +896,7 @@
       const fatherName = (document.getElementById('fatherName').value || '').trim();
       const pulse = 0.78 + 0.22 * Math.sin(elapsed * 4.5);
 
-      drawBackground(ctx, 0.76, customDrawer);
+      if (typeof customDrawer === 'function') customDrawer(ctx, elapsed, 0.78); else drawBackground(ctx, 0.78);
 
       ctx.save(); ctx.globalAlpha = fadeIn; ctx.textAlign = 'center';
       ctx.shadowColor = hexToRgba(glowColor, 0.75); ctx.shadowBlur = 32 * pulse;
@@ -948,7 +969,7 @@
       const isAr = mode === 'ar';
       const isUr = mode === 'ur' && !noTr;
 
-      drawBackground(ctx, 0.58, customDrawer);
+      if (typeof customDrawer === 'function') customDrawer(ctx, elapsed, 0.68); else drawBackground(ctx, 0.68);
 
       ctx.save(); ctx.textAlign = 'center';
       const surahSrc = getTintedSurahSource(glowColor);
@@ -985,19 +1006,33 @@
       if (glowEnabled && (isAr || noTr)) { ctx.shadowColor = glowColor; ctx.shadowBlur = 34 * pulse; }
       const arLines = wrapLines(ctx, item.arText, W - 160);
       let y = noTr ? Math.max(layout.arabicY, 740) : layout.arabicY;
-      for (const line of arLines) { ctx.fillText(line, W / 2, y); y += Math.round(115 * arScale); }
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 7;
+      ctx.strokeStyle = 'rgba(5, 8, 17, 0.65)';
+      for (const line of arLines) {
+        ctx.strokeText(line, W / 2, y);
+        ctx.fillText(line, W / 2, y);
+        y += Math.round(115 * arScale);
+      }
       drawMedallion(ctx, W / 2, y + 36, Math.round(44 * arScale), toArDigits(item.ayah), glowColor, glowEnabled && (isAr || noTr) ? 28 * pulse : 0);
       ctx.restore();
 
       if (!noTr) {
         ctx.save();
-        ctx.globalAlpha = fadeIn * (glowEnabled ? (isUr ? 1 : 0.42) : 0.85);
+        ctx.globalAlpha = fadeIn * (glowEnabled ? (isUr ? 1 : 0.58) : 0.9);
         ctx.font = `400 ${Math.round(44 * scale)}px "Noto Nastaliq Urdu", serif`;
-        ctx.fillStyle = glowEnabled && isUr ? '#fef08a' : '#e2e8f0'; ctx.direction = 'rtl';
-        if (glowEnabled && isUr) { ctx.shadowColor = glowColor; ctx.shadowBlur = 30 * pulse; }
+        ctx.fillStyle = glowEnabled && isUr ? '#fef08a' : '#f1f5f9'; ctx.direction = 'rtl';
+        if (glowEnabled && isUr) { ctx.shadowColor = glowColor; ctx.shadowBlur = 26 * pulse; }
         const urLines = wrapLines(ctx, item.urText, W - 180);
         let uy = layout.urduY;
-        for (const line of urLines) { ctx.fillText(line, W / 2, uy); uy += Math.round(92 * scale); }
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = 8;
+        ctx.strokeStyle = 'rgba(5, 8, 17, 0.78)';
+        for (const line of urLines) {
+          ctx.strokeText(line, W / 2, uy);
+          ctx.fillText(line, W / 2, uy);
+          uy += Math.round(92 * scale);
+        }
         ctx.restore();
       }
     }
@@ -1234,6 +1269,13 @@
       });
 
       function drawExportBg(ctx, elapsed, darkAlpha) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = 1;
+        ctx.shadowBlur = 0;
+        ctx.filter = 'none';
+        ctx.clearRect(0, 0, W, H);
+
         if (exportVideos.length > 0) {
           const idx = Math.floor(elapsed / rotateSec) % exportVideos.length;
           const nextIdx = (idx + 1) % exportVideos.length;
@@ -1254,8 +1296,8 @@
         } else {
           drawGradientBg(ctx);
         }
-        ctx.fillStyle = `rgba(0,0,0,${darkAlpha})`;
-        ctx.fillRect(0, 0, W, H);
+        drawDarkScrim(ctx, darkAlpha);
+        ctx.restore();
       }
 
       const stream = outCanvas.captureStream(30);
@@ -1306,9 +1348,15 @@
       function frame(now) {
         const elapsed = (now - t0) / 1000;
         if (elapsed >= cursor) { recorder.stop(); return; }
+        outCtx.globalCompositeOperation = 'source-over';
+        outCtx.globalAlpha = 1;
+        outCtx.shadowBlur = 0;
+        outCtx.filter = 'none';
+        outCtx.clearRect(0, 0, W, H);
         const active = segments.find(s => elapsed >= s.start && elapsed <= s.start + s.duration + 0.35) || segments[segments.length - 1];
         const fadeIn = Math.min(1, Math.max(0, elapsed - active.start) / 0.45);
         renderScene(outCtx, active.item, active.mode, elapsed, fadeIn, drawExportBg);
+        stageCtx.clearRect(0, 0, W, H);
         stageCtx.drawImage(outCanvas, 0, 0);
         const clipNum = exportVideos.length ? ` | Clip ${(Math.floor(elapsed / rotateSec) % exportVideos.length) + 1}/${exportVideos.length}` : '';
         status.textContent = `Exporting... ${Math.min(100, Math.round((elapsed / cursor) * 100))}%${clipNum}`;
