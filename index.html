@@ -226,7 +226,7 @@
       <div class="clip-strip" id="clipStrip"></div>
 
       <div class="sliders-box">
-        <div class="outro-title">Audio Mixer & Speed (Pitch Same Rahega)</div>
+        <div class="outro-title">Audio Mixer, Clarity EQ & Speed (Pitch Same Rahega)</div>
         <div class="slider-row">
           <span>Quran Volume</span>
           <input type="range" id="quranVol" min="0" max="150" step="5" value="100" oninput="syncAudioMix()">
@@ -234,8 +234,8 @@
         </div>
         <div class="slider-row">
           <span>Tarjuma Volume</span>
-          <input type="range" id="urduVol" min="0" max="150" step="5" value="100" oninput="syncAudioMix()">
-          <span id="urduVolVal">100%</span>
+          <input type="range" id="urduVol" min="0" max="150" step="5" value="120" oninput="syncAudioMix()">
+          <span id="urduVolVal">120%</span>
         </div>
         <div class="slider-row">
           <span>BG Video Volume</span>
@@ -298,6 +298,7 @@
         <div class="controls-left">
           <label><input type="checkbox" id="glowEnabled" checked onchange="drawStage()"> Audio-Synced Glow</label>
           <label><input type="checkbox" id="outroEnabled" checked onchange="updateTotalDurationBanner(); drawStage()"> Auto Sadqa-e-Jariya Outro</label>
+          <label><input type="checkbox" id="urduClarityEq" checked onchange="savePrefs()"> Urdu Clarity EQ</label>
           <label>Glow: <input type="color" id="glowColor" value="#fbbf24" onchange="drawStage()"></label>
         </div>
       </div>
@@ -344,7 +345,7 @@
     const OUTRO_DURATION = 5.0;
     const GAP_AR_UR = 0.4;
     const GAP_NEXT_AYAH = 0.5;
-    const STORAGE_KEY = 'sunksamajh_reel_prefs_v3';
+    const STORAGE_KEY = 'sunksamajh_reel_prefs_v4';
     const stageCanvas = document.getElementById('stageCanvas');
     const stageCtx = stageCanvas.getContext('2d');
 
@@ -359,7 +360,7 @@
     let activePreviewAudio = null;
 
     const layout = { surahY: 225, arabicY: 620, urduY: 1060, fontScale: 1 };
-    const audioMix = { quran: 1.0, urdu: 1.0, bg: 0.0 };
+    const audioMix = { quran: 1.0, urdu: 1.2, bg: 0.0 };
     const audioSpeed = { quran: 1.0, urdu: 1.0 };
 
     const logoImgs = {};
@@ -488,7 +489,8 @@
           urduVol: document.getElementById('urduVol').value,
           bgVol: document.getElementById('bgVol').value,
           quranSpeed: document.getElementById('quranSpeed').value,
-          urduSpeed: document.getElementById('urduSpeed').value
+          urduSpeed: document.getElementById('urduSpeed').value,
+          urduClarityEq: document.getElementById('urduClarityEq').checked
         }));
       } catch {}
     }
@@ -511,6 +513,7 @@
         if (p.bgVol !== undefined) document.getElementById('bgVol').value = p.bgVol;
         if (p.quranSpeed !== undefined) document.getElementById('quranSpeed').value = p.quranSpeed;
         if (p.urduSpeed !== undefined) document.getElementById('urduSpeed').value = p.urduSpeed;
+        if (p.urduClarityEq !== undefined) document.getElementById('urduClarityEq').checked = p.urduClarityEq;
       } catch {}
       updateClipRotateLabel();
       syncAudioMix();
@@ -943,12 +946,11 @@
       const outLen = Math.max(1, Math.round(inLen / rate));
       const outBuf = new AudioBuffer({ length: outLen, numberOfChannels: chCount, sampleRate: sr });
 
-      const frameSize = Math.round(sr * 0.032); // 32ms grain
-      const hopOut = Math.round(frameSize * 0.5); // 50% overlap
+      const frameSize = Math.round(sr * 0.032);
+      const hopOut = Math.round(frameSize * 0.5);
       const hopIn = hopOut * rate;
-      const searchRadius = Math.round(sr * 0.008); // 8ms WSOLA search
+      const searchRadius = Math.round(sr * 0.008);
 
-      // Hann window
       const win = new Float32Array(frameSize);
       for (let i = 0; i < frameSize; i++) {
         win[i] = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (frameSize - 1)));
@@ -998,6 +1000,7 @@
       const status = document.getElementById('status');
       const renderBtn = document.getElementById('renderBtn');
       const outroEnabled = document.getElementById('outroEnabled').checked;
+      const urduClarityEq = document.getElementById('urduClarityEq').checked;
       const rotateSec = Math.max(10, Number(document.getElementById('clipRotateSec').value) || 28);
       renderBtn.disabled = true;
 
@@ -1086,10 +1089,34 @@
       for (const seg of segments) {
         if (!seg.buffer) continue;
         const src = audioCtx.createBufferSource();
+        src.buffer = seg.buffer;
+
         const gain = audioCtx.createGain();
         gain.gain.value = seg.mode === 'ur' ? audioMix.urdu : audioMix.quran;
-        src.buffer = seg.buffer;
-        src.connect(gain);
+
+        if (seg.mode === 'ur' && urduClarityEq) {
+          const hp = audioCtx.createBiquadFilter();
+          hp.type = 'highpass';
+          hp.frequency.value = 110;
+
+          const eq = audioCtx.createBiquadFilter();
+          eq.type = 'peaking';
+          eq.frequency.value = 2800;
+          eq.Q.value = 1.0;
+          eq.gain.value = 4.5;
+
+          const comp = audioCtx.createDynamicsCompressor();
+          comp.threshold.value = -18;
+          comp.ratio.value = 3;
+
+          src.connect(hp);
+          hp.connect(eq);
+          eq.connect(comp);
+          comp.connect(gain);
+        } else {
+          src.connect(gain);
+        }
+
         gain.connect(dest);
         src.start(audioCtx.currentTime + seg.start);
       }
