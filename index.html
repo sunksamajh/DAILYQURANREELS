@@ -126,7 +126,7 @@
       background: #0f172a; border: 1px solid #334155;
       border-radius: 10px; padding: 12px; margin-bottom: 12px;
     }
-    .slider-row { display: grid; grid-template-columns: 122px 1fr 64px; gap: 8px; align-items: center; margin-bottom: 6px; font-size: 12px; }
+    .slider-row { display: grid; grid-template-columns: 128px 1fr 64px; gap: 8px; align-items: center; margin-bottom: 6px; font-size: 12px; }
     .slider-row:last-child { margin-bottom: 0; }
     button {
       background: #0284c7; color: #fff; border: none; padding: 11px 14px;
@@ -226,21 +226,31 @@
       <div class="clip-strip" id="clipStrip"></div>
 
       <div class="sliders-box">
-        <div class="outro-title">Audio Mixer (Preview & Export Dono Ke Liye)</div>
+        <div class="outro-title">Audio Mixer & Speed (Pitch Same Rahega)</div>
         <div class="slider-row">
-          <span>Quran Audio</span>
+          <span>Quran Volume</span>
           <input type="range" id="quranVol" min="0" max="150" step="5" value="100" oninput="syncAudioMix()">
           <span id="quranVolVal">100%</span>
         </div>
         <div class="slider-row">
-          <span>Tarjuma Audio</span>
+          <span>Tarjuma Volume</span>
           <input type="range" id="urduVol" min="0" max="150" step="5" value="100" oninput="syncAudioMix()">
           <span id="urduVolVal">100%</span>
         </div>
         <div class="slider-row">
-          <span>BG Video Audio</span>
+          <span>BG Video Volume</span>
           <input type="range" id="bgVol" min="0" max="150" step="5" value="0" oninput="syncAudioMix()">
           <span id="bgVolVal">0%</span>
+        </div>
+        <div class="slider-row">
+          <span>Quran Speed</span>
+          <input type="range" id="quranSpeed" min="0.80" max="1.50" step="0.05" value="1.00" oninput="syncAudioSpeed()">
+          <span id="quranSpeedVal">1.00x</span>
+        </div>
+        <div class="slider-row">
+          <span>Tarjuma Speed</span>
+          <input type="range" id="urduSpeed" min="0.80" max="1.50" step="0.05" value="1.00" oninput="syncAudioSpeed()">
+          <span id="urduSpeedVal">1.00x</span>
         </div>
       </div>
 
@@ -334,7 +344,7 @@
     const OUTRO_DURATION = 5.0;
     const GAP_AR_UR = 0.4;
     const GAP_NEXT_AYAH = 0.5;
-    const STORAGE_KEY = 'sunksamajh_reel_prefs_v2';
+    const STORAGE_KEY = 'sunksamajh_reel_prefs_v3';
     const stageCanvas = document.getElementById('stageCanvas');
     const stageCtx = stageCanvas.getContext('2d');
 
@@ -350,6 +360,7 @@
 
     const layout = { surahY: 225, arabicY: 620, urduY: 1060, fontScale: 1 };
     const audioMix = { quran: 1.0, urdu: 1.0, bg: 0.0 };
+    const audioSpeed = { quran: 1.0, urdu: 1.0 };
 
     const logoImgs = {};
     function initLogos() {
@@ -376,9 +387,24 @@
     }
 
     function computeAyahDuration(item) {
-      const ar = item.arDur || 0;
-      const ur = item.urDur || 0;
+      const ar = (item.arDur || 0) / (audioSpeed.quran || 1);
+      const ur = (item.urDur || 0) / (audioSpeed.urdu || 1);
       return ar + ur + GAP_AR_UR + GAP_NEXT_AYAH;
+    }
+
+    function renderAyahCards() {
+      const results = document.getElementById('results');
+      results.innerHTML = '';
+      ayahsData.forEach((item, idx) => {
+        const arEff = item.arDur ? (item.arDur / audioSpeed.quran).toFixed(1) + 's' : '?';
+        const urEff = item.urDur ? (item.urDur / audioSpeed.urdu).toFixed(1) + 's' : '?';
+        const durLabel = `${formatTime(computeAyahDuration(item))} (AR ${arEff} + UR ${urEff})`;
+        const card = document.createElement('div');
+        card.className = 'ayah-card'; card.style.cursor = 'pointer';
+        card.innerHTML = `<div class="ayah-head"><div class="ayah-title">${item.ref}</div><div class="ayah-dur">⏱ ${durLabel}</div></div><div class="arabic-text">${item.arText}</div><div class="urdu-text">${item.urText}</div>`;
+        card.onclick = () => { stageView = 'ayah'; previewIndex = idx; drawStage(); };
+        results.appendChild(card);
+      });
     }
 
     function updateTotalDurationBanner() {
@@ -398,6 +424,13 @@
       breakEl.textContent = `(${ayahsData.length} ayat${outroSec ? ' + 5s outro' : ''})`;
       const needed30 = Math.max(1, Math.ceil(totalSec / 30));
       clipsEl.textContent = `BG Clips (30s): ~${needed30} clips (${bgClips.length} loaded)`;
+    }
+
+    function applyPitchPreservingRate(audioEl, rate) {
+      audioEl.playbackRate = rate;
+      if ('preservesPitch' in audioEl) audioEl.preservesPitch = true;
+      if ('mozPreservesPitch' in audioEl) audioEl.mozPreservesPitch = true;
+      if ('webkitPreservesPitch' in audioEl) audioEl.webkitPreservesPitch = true;
     }
 
     function syncAudioMix() {
@@ -422,6 +455,24 @@
       savePrefs();
     }
 
+    function syncAudioSpeed() {
+      const qs = Number(document.getElementById('quranSpeed').value) || 1;
+      const us = Number(document.getElementById('urduSpeed').value) || 1;
+      audioSpeed.quran = qs;
+      audioSpeed.urdu = us;
+      document.getElementById('quranSpeedVal').textContent = `${qs.toFixed(2)}x`;
+      document.getElementById('urduSpeedVal').textContent = `${us.toFixed(2)}x`;
+
+      if (activePreviewAudio) {
+        applyPitchPreservingRate(activePreviewAudio, activePreviewAudio._channel === 'ur' ? us : qs);
+      }
+      if (ayahsData.length) {
+        renderAyahCards();
+        updateTotalDurationBanner();
+      }
+      savePrefs();
+    }
+
     function savePrefs() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
@@ -435,7 +486,9 @@
           clipRotateSec: document.getElementById('clipRotateSec').value,
           quranVol: document.getElementById('quranVol').value,
           urduVol: document.getElementById('urduVol').value,
-          bgVol: document.getElementById('bgVol').value
+          bgVol: document.getElementById('bgVol').value,
+          quranSpeed: document.getElementById('quranSpeed').value,
+          urduSpeed: document.getElementById('urduSpeed').value
         }));
       } catch {}
     }
@@ -456,9 +509,12 @@
         if (p.quranVol !== undefined) document.getElementById('quranVol').value = p.quranVol;
         if (p.urduVol !== undefined) document.getElementById('urduVol').value = p.urduVol;
         if (p.bgVol !== undefined) document.getElementById('bgVol').value = p.bgVol;
+        if (p.quranSpeed !== undefined) document.getElementById('quranSpeed').value = p.quranSpeed;
+        if (p.urduSpeed !== undefined) document.getElementById('urduSpeed').value = p.urduSpeed;
       } catch {}
       updateClipRotateLabel();
       syncAudioMix();
+      syncAudioSpeed();
     }
 
     function updateClipRotateLabel() {
@@ -796,9 +852,8 @@
       const fromA = parseInt(document.getElementById('fromAyah').value);
       const toA = parseInt(document.getElementById('toAyah').value);
       const status = document.getElementById('status');
-      const results = document.getElementById('results');
 
-      ayahsData = []; results.innerHTML = '';
+      ayahsData = []; document.getElementById('results').innerHTML = '';
       if (isNaN(surah) || isNaN(fromA) || isNaN(toA) || fromA > toA) { status.textContent = 'Sahi Surah aur Ayah numbers daalein.'; return; }
       status.textContent = 'Ayat aur audio duration load ho rahi hai...';
       const sPad = pad3(surah);
@@ -818,17 +873,10 @@
         } catch (e) { console.error(e); }
 
         const [arDur, urDur] = await Promise.all([probeAudioDuration(arUrl), probeAudioDuration(urUrl)]);
-        const item = { surah, ayah: a, surahAr, ref, arText, urText, arUrl, urUrl, arDur, urDur };
-        ayahsData.push(item);
-
-        const durLabel = `${formatTime(computeAyahDuration(item))} (AR ${arDur ? arDur.toFixed(1) + 's' : '?'} + UR ${urDur ? urDur.toFixed(1) + 's' : '?'})`;
-        const card = document.createElement('div');
-        card.className = 'ayah-card'; card.style.cursor = 'pointer';
-        card.innerHTML = `<div class="ayah-head"><div class="ayah-title">${ref}</div><div class="ayah-dur">⏱ ${durLabel}</div></div><div class="arabic-text">${arText}</div><div class="urdu-text">${urText}</div>`;
-        card.onclick = () => { stageView = 'ayah'; previewIndex = a - fromA; drawStage(); };
-        results.appendChild(card);
+        ayahsData.push({ surah, ayah: a, surahAr, ref, arText, urText, arUrl, urUrl, arDur, urDur });
       }
 
+      renderAyahCards();
       updateTotalDurationBanner();
       stageView = 'ayah'; previewIndex = 0; drawStage();
       status.textContent = `${ayahsData.length} ayat ready hain.`;
@@ -842,6 +890,7 @@
         const a = new Audio(url);
         a._channel = channel;
         a.volume = Math.min(1, channel === 'ur' ? audioMix.urdu : audioMix.quran);
+        applyPitchPreservingRate(a, channel === 'ur' ? audioSpeed.urdu : audioSpeed.quran);
         activePreviewAudio = a;
         const finish = () => { if (activePreviewAudio === a) activePreviewAudio = null; resolve(); };
         a.onended = finish; a.onerror = finish;
@@ -862,11 +911,11 @@
           if (nextIdx !== activeClipIdx) await selectBgClip(nextIdx);
         }
         previewIndex = i; previewMode = 'ar'; drawStage(performance.now() / 1000);
-        status.textContent = `Preview: ${ayahsData[i].ref} (Arabic)`;
+        status.textContent = `Preview: ${ayahsData[i].ref} (Arabic ${audioSpeed.quran.toFixed(2)}x)`;
         await playUrl(ayahsData[i].arUrl, 'ar'); await sleep(GAP_AR_UR * 1000);
 
         previewMode = 'ur'; drawStage(performance.now() / 1000);
-        status.textContent = `Preview: ${ayahsData[i].ref} (Urdu)`;
+        status.textContent = `Preview: ${ayahsData[i].ref} (Urdu ${audioSpeed.urdu.toFixed(2)}x)`;
         await playUrl(ayahsData[i].urUrl, 'ur'); await sleep(GAP_NEXT_AYAH * 1000);
       }
       if (document.getElementById('outroEnabled').checked) {
@@ -885,6 +934,66 @@
       return await ctx.decodeAudioData(await res.arrayBuffer());
     }
 
+    // WSOLA-lite pitch-preserving time-stretch for offline export
+    function stretchBufferPreservePitch(buffer, rate) {
+      if (!buffer || Math.abs(rate - 1.0) < 0.01) return buffer;
+      const sr = buffer.sampleRate;
+      const chCount = buffer.numberOfChannels;
+      const inLen = buffer.length;
+      const outLen = Math.max(1, Math.round(inLen / rate));
+      const outBuf = new AudioBuffer({ length: outLen, numberOfChannels: chCount, sampleRate: sr });
+
+      const frameSize = Math.round(sr * 0.032); // 32ms grain
+      const hopOut = Math.round(frameSize * 0.5); // 50% overlap
+      const hopIn = hopOut * rate;
+      const searchRadius = Math.round(sr * 0.008); // 8ms WSOLA search
+
+      // Hann window
+      const win = new Float32Array(frameSize);
+      for (let i = 0; i < frameSize; i++) {
+        win[i] = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (frameSize - 1)));
+      }
+
+      for (let ch = 0; ch < chCount; ch++) {
+        const inp = buffer.getChannelData(ch);
+        const out = outBuf.getChannelData(ch);
+        const norm = new Float32Array(outLen);
+
+        let inPos = 0;
+        for (let outPos = 0; outPos < outLen; outPos += hopOut) {
+          const targetIn = Math.round(inPos);
+          let bestIn = targetIn;
+          let bestScore = -Infinity;
+
+          if (outPos > 0 && targetIn > searchRadius && targetIn + frameSize + searchRadius < inLen) {
+            const startSearch = Math.max(0, targetIn - searchRadius);
+            const endSearch = Math.min(inLen - frameSize, targetIn + searchRadius);
+            for (let cand = startSearch; cand <= endSearch; cand += 2) {
+              let dot = 0;
+              for (let k = 0; k < frameSize; k += 4) {
+                const prevSample = outPos + k < outLen ? out[outPos + k] : 0;
+                dot += prevSample * inp[cand + k];
+              }
+              if (dot > bestScore) { bestScore = dot; bestIn = cand; }
+            }
+          }
+
+          for (let k = 0; k < frameSize && outPos + k < outLen; k++) {
+            const sIdx = Math.min(inLen - 1, bestIn + k);
+            const w = win[k];
+            out[outPos + k] += inp[sIdx] * w;
+            norm[outPos + k] += w;
+          }
+          inPos += hopIn;
+        }
+
+        for (let i = 0; i < outLen; i++) {
+          if (norm[i] > 1e-4) out[i] /= norm[i];
+        }
+      }
+      return outBuf;
+    }
+
     async function renderReel() {
       const status = document.getElementById('status');
       const renderBtn = document.getElementById('renderBtn');
@@ -901,11 +1010,14 @@
       const segments = []; let cursor = 0;
       try {
         for (const item of ayahsData) {
-          status.textContent = `Audio load: ${item.ref}...`;
-          const arBuf = await loadAudioBuffer(audioCtx, item.arUrl);
+          status.textContent = `Audio load & speed stretch: ${item.ref}...`;
+          const rawAr = await loadAudioBuffer(audioCtx, item.arUrl);
+          const arBuf = stretchBufferPreservePitch(rawAr, audioSpeed.quran);
           segments.push({ item, mode: 'ar', start: cursor, duration: arBuf.duration, buffer: arBuf });
           cursor += arBuf.duration + GAP_AR_UR;
-          const urBuf = await loadAudioBuffer(audioCtx, item.urUrl);
+
+          const rawUr = await loadAudioBuffer(audioCtx, item.urUrl);
+          const urBuf = stretchBufferPreservePitch(rawUr, audioSpeed.urdu);
           segments.push({ item, mode: 'ur', start: cursor, duration: urBuf.duration, buffer: urBuf });
           cursor += urBuf.duration + GAP_NEXT_AYAH;
         }
