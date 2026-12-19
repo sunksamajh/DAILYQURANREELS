@@ -116,12 +116,27 @@
       background: #1e293b; border: 1px solid #334155; flex-shrink: 0;
     }
     .social-badge svg { width: 16px; height: 16px; }
-    .clip-strip { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .clip-strip { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+    .clip-pills-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .clip-pill {
       padding: 6px 10px; border-radius: 999px; font-size: 12px;
       background: #0f172a; border: 1px solid #475569; color: #e2e8f0; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
     }
     .clip-pill.active { background: #0284c7; border-color: #38bdf8; color: #fff; font-weight: 600; }
+    .clip-badge {
+      font-size: 11px; padding: 1px 6px; border-radius: 999px;
+      background: rgba(15, 23, 42, 0.7); color: #fde68a;
+    }
+    .clip-durations-box {
+      background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 10px 12px;
+    }
+    .clip-dur-row {
+      display: grid; grid-template-columns: 1fr auto 76px auto auto; gap: 8px;
+      align-items: center; font-size: 12px; padding: 5px 0; border-bottom: 1px solid #1e293b;
+    }
+    .clip-dur-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .clip-dur-row input[type="number"] { padding: 4px 6px; font-size: 12px; text-align: center; }
     .sliders-box {
       background: #0f172a; border: 1px solid #334155;
       border-radius: 10px; padding: 12px; margin-bottom: 12px;
@@ -164,6 +179,43 @@
     .dl-link { display: none; margin-top: 10px; color: #34d399; font-weight: 600; text-decoration: none; font-size: 13px; }
     video#reelPreview { width: 220px; height: 391px; border-radius: 12px; margin-top: 10px; display: none; background: #000; }
 
+    /* Export Quality Modal */
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; z-index: 9999;
+      background: rgba(2, 6, 23, 0.82); backdrop-filter: blur(4px);
+      align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: #1e293b; border: 1px solid #38bdf8; border-radius: 16px;
+      max-width: 520px; width: 100%; padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65); color: #f8fafc;
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .modal-head h3 { margin: 0; font-size: 18px; color: #fde68a; }
+    .modal-sub { font-size: 12px; color: #94a3b8; margin-bottom: 14px; }
+    .preset-list { display: flex; flex-direction: column; gap: 9px; margin-bottom: 14px; }
+    .preset-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      background: #0f172a; border: 1.5px solid #334155; border-radius: 11px;
+      padding: 11px 14px; cursor: pointer; transition: border-color 0.15s, background 0.15s;
+    }
+    .preset-item:hover { border-color: #38bdf8; }
+    .preset-item.selected { border-color: #fbbf24; background: rgba(251, 191, 36, 0.09); }
+    .preset-title { font-size: 13px; font-weight: 700; color: #f8fafc; display: flex; align-items: center; gap: 6px; }
+    .preset-tag {
+      font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+      background: #0284c7; color: #fff;
+    }
+    .preset-tag.max { background: #d97706; }
+    .preset-desc { font-size: 11px; color: #94a3b8; margin-top: 3px; }
+    .preset-size {
+      text-align: right; flex-shrink: 0;
+      font-size: 13px; font-weight: 700; color: #34d399;
+    }
+    .preset-size small { display: block; font-size: 10px; font-weight: 500; color: #94a3b8; }
+    .modal-actions { display: grid; grid-template-columns: 1fr 1.5fr; gap: 10px; }
+
     .results { margin-top: 18px; }
     .ayah-card { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 12px; margin-bottom: 10px; }
     .ayah-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
@@ -189,7 +241,7 @@
 
       <div class="duration-banner" id="durationBanner">
         <div>Total Selected Time: <strong id="totalDurationText">--:--</strong> <span id="breakdownText" style="color:#94a3b8;font-size:12px;"></span></div>
-        <div id="clipsNeededText" style="color:#34d399;font-size:12px;">BG Clips (30s): --</div>
+        <div id="clipsNeededText" style="color:#34d399;font-size:12px;">BG Videos: 0 loaded (0:00)</div>
       </div>
 
       <div class="grid-3">
@@ -319,7 +371,7 @@
       <button id="genBtn" onclick="fetchData()">1. Ayat & Audio Load Karein</button>
       <div class="btn-row">
         <button class="btn-green" id="playBtn" onclick="playSequence()" disabled>▶ Preview</button>
-        <button class="btn-gold" id="renderBtn" onclick="renderReel()" disabled>🎬 Export</button>
+        <button class="btn-gold" id="renderBtn" onclick="openExportModal()" disabled>🎬 Export</button>
         <button class="btn-muted" onclick="resetLayout()">Reset</button>
       </div>
 
@@ -343,6 +395,21 @@
       </div>
       <video id="reelPreview" controls playsinline></video>
       <div><a id="downloadReel" class="dl-link" download="SunKSamajh_Reel.webm">⬇ Reel Download Karein</a></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="exportModal" onclick="if(event.target===this) closeExportModal()">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>🎬 Export Quality & Platform Preset</h3>
+        <button type="button" class="btn-muted btn-mini" onclick="closeExportModal()">✕</button>
+      </div>
+      <div class="modal-sub" id="exportModalMeta">Reel Duration: --:-- • Select resolution, FPS & bitrate (Estimated size calculated live)</div>
+      <div class="preset-list" id="exportPresetList"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-muted" onclick="closeExportModal()">Cancel</button>
+        <button type="button" class="btn-gold" id="confirmExportBtn" onclick="confirmAndRenderReel()">🚀 Start High-Quality Export</button>
+      </div>
     </div>
   </div>
 
@@ -515,14 +582,29 @@
       });
     }
 
+    function getTotalBgPlayDuration() {
+      const fallback = Math.max(1, Number(document.getElementById('clipRotateSec').value) || 28);
+      return bgClips.reduce((sum, c) => sum + (Number(c.playDur) > 0 ? Number(c.playDur) : fallback), 0);
+    }
+
+    function getTotalBgActualDuration() {
+      return bgClips.reduce((sum, c) => sum + (Number(c.actualDur) > 0 ? Number(c.actualDur) : 0), 0);
+    }
+
     function updateTotalDurationBanner() {
       const totalEl = document.getElementById('totalDurationText');
       const breakEl = document.getElementById('breakdownText');
       const clipsEl = document.getElementById('clipsNeededText');
+      const bgCycleSec = getTotalBgPlayDuration();
+      const bgActualSec = getTotalBgActualDuration();
+      const bgSummary = bgClips.length
+        ? `${bgClips.length} BG (${formatTime(bgActualSec)} raw / ${formatTime(bgCycleSec)} cycle)`
+        : '0 BG loaded';
+
       if (!ayahsData.length) {
         totalEl.textContent = '--:--';
         breakEl.textContent = '';
-        clipsEl.textContent = 'BG Clips (30s): --';
+        clipsEl.textContent = bgSummary;
         return;
       }
       const ayahsSec = ayahsData.reduce((acc, it) => acc + computeAyahDuration(it), 0);
@@ -531,8 +613,7 @@
       totalEl.textContent = formatTime(totalSec);
       const modeTag = isWithoutTranslation() ? 'sirf tilawat' : 'tilawat + tarjuma';
       breakEl.textContent = `(${ayahsData.length} ayat, ${modeTag}${outroSec ? ' + 5s outro' : ''})`;
-      const needed30 = Math.max(1, Math.ceil(totalSec / 30));
-      clipsEl.textContent = `BG Clips (30s): ~${needed30} clips (${bgClips.length} loaded)`;
+      clipsEl.textContent = bgSummary;
     }
 
     function applyPitchPreservingRate(audioEl, rate) {
@@ -651,8 +732,15 @@
     }
 
     function updateClipRotateLabel() {
-      const v = document.getElementById('clipRotateSec').value;
+      const v = Number(document.getElementById('clipRotateSec').value) || 28;
       document.getElementById('clipRotateVal').textContent = `${v}s`;
+      bgClips.forEach(c => {
+        if (!c.customDur) {
+          c.playDur = c.actualDur > 0 ? Math.min(Math.round(c.actualDur * 10) / 10, v) : v;
+        }
+      });
+      renderClipStrip();
+      updateTotalDurationBanner();
       savePrefs();
     }
 
@@ -771,30 +859,166 @@
       requestAnimationFrame(loopStageVideo);
     }
 
+    function probeVideoDuration(url) {
+      return new Promise(resolve => {
+        const v = document.createElement('video');
+        v.preload = 'metadata';
+        v.muted = true;
+        v.playsInline = true;
+        v.src = url;
+        const finish = (dur) => {
+          v.removeAttribute('src');
+          v.load();
+          resolve(isFinite(dur) && dur > 0 ? dur : 0);
+        };
+        v.onloadedmetadata = () => finish(v.duration);
+        v.onerror = () => finish(0);
+        setTimeout(() => finish(0), 6000);
+      });
+    }
+
+    function setClipPlayDuration(idx, rawVal) {
+      const clip = bgClips[idx];
+      if (!clip) return;
+      const val = Math.max(1, Math.min(600, Number(rawVal) || 1));
+      clip.playDur = Math.round(val * 10) / 10;
+      clip.customDur = true;
+      renderClipStrip();
+      updateTotalDurationBanner();
+    }
+
+    function useFullClipDuration(idx) {
+      const clip = bgClips[idx];
+      if (!clip || !clip.actualDur) return;
+      clip.playDur = Math.max(1, Math.round(clip.actualDur * 10) / 10);
+      clip.customDur = true;
+      renderClipStrip();
+      updateTotalDurationBanner();
+    }
+
+    function removeBgClip(idx) {
+      const removed = bgClips.splice(idx, 1)[0];
+      if (removed && removed.url) URL.revokeObjectURL(removed.url);
+      if (!bgClips.length) {
+        activeClipIdx = -1;
+        if (bgVideoEl) { bgVideoEl.pause(); bgVideoEl = null; }
+      } else if (activeClipIdx >= bgClips.length) {
+        selectBgClip(bgClips.length - 1);
+        return;
+      } else if (activeClipIdx === idx) {
+        selectBgClip(Math.max(0, idx - 1));
+        return;
+      }
+      renderClipStrip();
+      updateTotalDurationBanner();
+      drawStage();
+    }
+
     function renderClipStrip() {
       const strip = document.getElementById('clipStrip');
       strip.innerHTML = '';
       if (!bgClips.length) return;
+
+      const pillsRow = document.createElement('div');
+      pillsRow.className = 'clip-pills-row';
+
       const gradPill = document.createElement('button');
       gradPill.type = 'button'; gradPill.className = `clip-pill ${activeClipIdx === -1 ? 'active' : ''}`;
       gradPill.textContent = 'Gradient BG';
       gradPill.onclick = () => { activeClipIdx = -1; if (bgVideoEl) bgVideoEl.pause(); bgVideoEl = null; renderClipStrip(); drawStage(); };
-      strip.appendChild(gradPill);
+      pillsRow.appendChild(gradPill);
 
       bgClips.forEach((c, i) => {
         const pill = document.createElement('button');
         pill.type = 'button'; pill.className = `clip-pill ${i === activeClipIdx ? 'active' : ''}`;
-        pill.textContent = `${i + 1}. ${c.name.slice(0, 16)}`;
+        const rawTxt = c.actualDur > 0 ? formatTime(c.actualDur) : '--:--';
+        pill.innerHTML = `<span>${i + 1}. ${c.name.slice(0, 14)}</span><span class="clip-badge">Video: ${rawTxt} | Use: ${c.playDur}s</span>`;
         pill.onclick = () => selectBgClip(i);
-        strip.appendChild(pill);
+        pillsRow.appendChild(pill);
       });
+      strip.appendChild(pillsRow);
+
+      const durBox = document.createElement('div');
+      durBox.className = 'clip-durations-box';
+      const head = document.createElement('div');
+      head.className = 'outro-title';
+      head.style.display = 'flex';
+      head.style.justifyContent = 'space-between';
+      head.style.alignItems = 'center';
+      head.innerHTML = `<span>Selected BG Videos & Custom Play Duration (har clip kitni dair chale)</span><span style="color:#38bdf8;font-weight:500;">Total Cycle: ${formatTime(getTotalBgPlayDuration())}</span>`;
+      durBox.appendChild(head);
+
+      bgClips.forEach((c, i) => {
+        const row = document.createElement('div');
+        row.className = 'clip-dur-row';
+
+        const nameEl = document.createElement('div');
+        nameEl.style.color = i === activeClipIdx ? '#38bdf8' : '#e2e8f0';
+        nameEl.style.fontWeight = i === activeClipIdx ? '600' : '400';
+        nameEl.style.overflow = 'hidden';
+        nameEl.style.textOverflow = 'ellipsis';
+        nameEl.style.whiteSpace = 'nowrap';
+        nameEl.textContent = `${i + 1}. ${c.name}`;
+
+        const actualEl = document.createElement('span');
+        actualEl.style.color = '#94a3b8';
+        actualEl.style.whiteSpace = 'nowrap';
+        actualEl.textContent = c.actualDur > 0 ? `Length: ${formatTime(c.actualDur)} (${c.actualDur.toFixed(1)}s)` : 'Length: --';
+
+        const inp = document.createElement('input');
+        inp.type = 'number';
+        inp.min = '1';
+        inp.max = '600';
+        inp.step = '0.5';
+        inp.value = c.playDur;
+        inp.title = 'Is clip ki custom play duration (seconds)';
+        inp.onchange = () => setClipPlayDuration(i, inp.value);
+
+        const fullBtn = document.createElement('button');
+        fullBtn.type = 'button';
+        fullBtn.className = 'btn-muted btn-mini';
+        fullBtn.textContent = 'Full';
+        fullBtn.title = 'Poori video duration use karein';
+        fullBtn.disabled = !(c.actualDur > 0);
+        fullBtn.onclick = () => useFullClipDuration(i);
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'btn-muted btn-mini';
+        delBtn.textContent = '✕';
+        delBtn.title = 'Clip hatayein';
+        delBtn.onclick = () => removeBgClip(i);
+
+        row.appendChild(nameEl);
+        row.appendChild(actualEl);
+        row.appendChild(inp);
+        row.appendChild(fullBtn);
+        row.appendChild(delBtn);
+        durBox.appendChild(row);
+      });
+
+      strip.appendChild(durBox);
     }
 
     async function ingestBgFiles(fileList) {
       const files = Array.from(fileList || []).filter(f => f.type.startsWith('video/'));
       if (!files.length) return;
+      const defaultDur = Math.max(1, Number(document.getElementById('clipRotateSec').value) || 28);
       const startIdx = bgClips.length;
-      bgClips.push(...files.map(f => ({ name: f.name, url: URL.createObjectURL(f) })));
+
+      for (const f of files) {
+        const url = URL.createObjectURL(f);
+        const actualDur = await probeVideoDuration(url);
+        const initialPlay = actualDur > 0 ? Math.min(Math.round(actualDur * 10) / 10, defaultDur) : defaultDur;
+        bgClips.push({
+          name: f.name,
+          url,
+          actualDur,
+          playDur: initialPlay,
+          customDur: false
+        });
+      }
+
       await selectBgClip(startIdx);
     }
 
@@ -1110,17 +1334,38 @@
       });
     }
 
+    function resolveClipAtTime(elapsedSec, clipsList) {
+      const fallback = Math.max(1, Number(document.getElementById('clipRotateSec').value) || 28);
+      const durs = clipsList.map(c => (Number(c.playDur) > 0 ? Number(c.playDur) : fallback));
+      const cycleTotal = durs.reduce((a, b) => a + b, 0) || fallback;
+      const tInCycle = ((elapsedSec % cycleTotal) + cycleTotal) % cycleTotal;
+
+      let acc = 0;
+      for (let i = 0; i < clipsList.length; i++) {
+        const d = durs[i];
+        if (tInCycle < acc + d || i === clipsList.length - 1) {
+          return {
+            idx: i,
+            nextIdx: (i + 1) % clipsList.length,
+            posInSlot: tInCycle - acc,
+            slotDur: d
+          };
+        }
+        acc += d;
+      }
+      return { idx: 0, nextIdx: 0, posInSlot: 0, slotDur: fallback };
+    }
+
     async function playSequence() {
       const status = document.getElementById('status');
       const noTr = isWithoutTranslation();
       stageView = 'ayah';
-      const rotateSec = Math.max(10, Number(document.getElementById('clipRotateSec').value) || 28);
       const seqStart = performance.now();
 
       for (let i = 0; i < ayahsData.length; i++) {
-        if (bgClips.length > 1) {
+        if (bgClips.length > 1 && activeClipIdx !== -1) {
           const elapsedSec = (performance.now() - seqStart) / 1000;
-          const nextIdx = Math.floor(elapsedSec / rotateSec) % bgClips.length;
+          const { idx: nextIdx } = resolveClipAtTime(elapsedSec, bgClips);
           if (nextIdx !== activeClipIdx) await selectBgClip(nextIdx);
         }
         previewIndex = i; previewMode = 'ar'; drawStage(performance.now() / 1000);
@@ -1209,17 +1454,149 @@
       return outBuf;
     }
 
-    async function renderReel() {
+    const EXPORT_PRESETS = [
+      {
+        id: 'yt_tt_max',
+        title: 'TikTok & YouTube Shorts MAX',
+        badge: 'MAX QUALITY',
+        badgeClass: 'max',
+        desc: '1080×1920 Full HD • 60 FPS • 16 Mbps Video + 256 kbps Audio (Zero compression blur)',
+        width: 1080,
+        height: 1920,
+        fps: 60,
+        videoBitsPerSecond: 16_000_000,
+        audioBitsPerSecond: 256_000
+      },
+      {
+        id: 'hd_high',
+        title: 'High Quality Reel (Recommended)',
+        badge: '1080p HD',
+        badgeClass: '',
+        desc: '1080×1920 Full HD • 30 FPS • 10 Mbps Video + 192 kbps Audio (Sharp text & fast upload)',
+        width: 1080,
+        height: 1920,
+        fps: 30,
+        videoBitsPerSecond: 10_000_000,
+        audioBitsPerSecond: 192_000
+      },
+      {
+        id: 'balanced_720',
+        title: 'Balanced Social (720p HD)',
+        badge: '720p',
+        badgeClass: '',
+        desc: '720×1280 HD • 30 FPS • 5 Mbps Video + 160 kbps Audio (WhatsApp / Insta Status friendly)',
+        width: 720,
+        height: 1280,
+        fps: 30,
+        videoBitsPerSecond: 5_000_000,
+        audioBitsPerSecond: 160_000
+      },
+      {
+        id: 'data_saver',
+        title: 'Lite / Fast Share (540p)',
+        badge: 'LITE',
+        badgeClass: '',
+        desc: '540×960 • 24 FPS • 2.5 Mbps Video + 128 kbps Audio (Low data & quick preview)',
+        width: 540,
+        height: 960,
+        fps: 24,
+        videoBitsPerSecond: 2_500_000,
+        audioBitsPerSecond: 128_000
+      }
+    ];
+    let selectedExportPresetId = 'yt_tt_max';
+
+    function getEstimatedReelSeconds() {
+      if (!ayahsData.length) return 0;
+      const ayahsSec = ayahsData.reduce((acc, it) => acc + computeAyahDuration(it), 0);
+      const outroSec = document.getElementById('outroEnabled').checked ? OUTRO_DURATION : 0;
+      return ayahsSec + outroSec;
+    }
+
+    function formatFileSize(bytes) {
+      if (!isFinite(bytes) || bytes <= 0) return '0 MB';
+      const mb = bytes / (1024 * 1024);
+      if (mb >= 1024) return `${(mb / 1024).toFixed(2)} GB`;
+      if (mb >= 10) return `${mb.toFixed(1)} MB`;
+      return `${mb.toFixed(2)} MB`;
+    }
+
+    function estimatePresetBytes(preset, durationSec) {
+      // Total bits = (videoBitrate + audioBitrate) * durationSec; add ~4% container/keyframe overhead
+      const totalBits = (preset.videoBitsPerSecond + preset.audioBitsPerSecond) * Math.max(1, durationSec);
+      return (totalBits / 8) * 1.04;
+    }
+
+    function renderExportPresetList() {
+      const listEl = document.getElementById('exportPresetList');
+      const metaEl = document.getElementById('exportModalMeta');
+      const durSec = getEstimatedReelSeconds();
+      metaEl.textContent = `Total Reel Duration: ${formatTime(durSec)} (${durSec.toFixed(1)}s) • Estimated file size shown per quality`;
+      listEl.innerHTML = '';
+
+      EXPORT_PRESETS.forEach(p => {
+        const estBytes = estimatePresetBytes(p, durSec);
+        const item = document.createElement('div');
+        item.className = `preset-item ${p.id === selectedExportPresetId ? 'selected' : ''}`;
+        item.onclick = () => {
+          selectedExportPresetId = p.id;
+          renderExportPresetList();
+        };
+        item.innerHTML = `
+          <div>
+            <div class="preset-title">
+              <span>${p.title}</span>
+              <span class="preset-tag ${p.badgeClass}">${p.badge}</span>
+            </div>
+            <div class="preset-desc">${p.desc}</div>
+          </div>
+          <div class="preset-size">
+            ~${formatFileSize(estBytes)}
+            <small>${p.width}×${p.height} @ ${p.fps}fps</small>
+          </div>
+        `;
+        listEl.appendChild(item);
+      });
+    }
+
+    function openExportModal() {
+      if (!ayahsData.length) return;
+      renderExportPresetList();
+      document.getElementById('exportModal').classList.add('open');
+    }
+
+    function closeExportModal() {
+      document.getElementById('exportModal').classList.remove('open');
+    }
+
+    function confirmAndRenderReel() {
+      const preset = EXPORT_PRESETS.find(p => p.id === selectedExportPresetId) || EXPORT_PRESETS[0];
+      closeExportModal();
+      renderReel(preset);
+    }
+
+    async function renderReel(preset = EXPORT_PRESETS[0]) {
       const status = document.getElementById('status');
       const renderBtn = document.getElementById('renderBtn');
       const noTr = isWithoutTranslation();
       const outroEnabled = document.getElementById('outroEnabled').checked;
       const urduClarityEq = document.getElementById('urduClarityEq').checked;
-      const rotateSec = Math.max(10, Number(document.getElementById('clipRotateSec').value) || 28);
+      const activeClipConfigs = activeClipIdx === -1 ? [] : bgClips.map(c => ({ ...c }));
       renderBtn.disabled = true;
 
-      const outCanvas = document.createElement('canvas'); outCanvas.width = W; outCanvas.height = H;
+      const outW = preset.width || W;
+      const outH = preset.height || H;
+      const outFps = preset.fps || 30;
+
+      // Master 1080x1920 canvas preserves exact layout coordinates & crisp typography
+      const masterCanvas = document.createElement('canvas'); masterCanvas.width = W; masterCanvas.height = H;
+      const masterCtx = masterCanvas.getContext('2d');
+
+      const outCanvas = document.createElement('canvas'); outCanvas.width = outW; outCanvas.height = outH;
       const outCtx = outCanvas.getContext('2d');
+      outCtx.imageSmoothingEnabled = true;
+      outCtx.imageSmoothingQuality = 'high';
+
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       const audioCtx = new AudioCtx();
       const dest = audioCtx.createMediaStreamDestination();
@@ -1277,19 +1654,17 @@
         ctx.clearRect(0, 0, W, H);
 
         if (exportVideos.length > 0) {
-          const idx = Math.floor(elapsed / rotateSec) % exportVideos.length;
-          const nextIdx = (idx + 1) % exportVideos.length;
-          const posInSlot = elapsed % rotateSec;
-          const blendWindow = 0.45;
+          const { idx, nextIdx, posInSlot, slotDur } = resolveClipAtTime(elapsed, activeClipConfigs);
+          const blendWindow = Math.min(0.45, slotDur * 0.25);
 
           const curVid = exportVideos[idx];
           if (curVid && curVid.readyState >= 2) drawVideoCover(ctx, curVid);
           else drawGradientBg(ctx);
 
-          if (exportVideos.length > 1 && posInSlot > rotateSec - blendWindow) {
+          if (exportVideos.length > 1 && posInSlot > slotDur - blendWindow) {
             const nxtVid = exportVideos[nextIdx];
             if (nxtVid && nxtVid.readyState >= 2) {
-              const alpha = Math.min(1, (posInSlot - (rotateSec - blendWindow)) / blendWindow);
+              const alpha = Math.min(1, (posInSlot - (slotDur - blendWindow)) / blendWindow);
               ctx.save(); ctx.globalAlpha = alpha; drawVideoCover(ctx, nxtVid); ctx.restore();
             }
           }
@@ -1300,10 +1675,24 @@
         ctx.restore();
       }
 
-      const stream = outCanvas.captureStream(30);
+      const stream = outCanvas.captureStream(outFps);
       dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
-      const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus') ? 'video/webm;codecs=vp9,opus' : 'video/webm';
-      const recorder = new MediaRecorder(stream, { mimeType });
+      const preferredMimes = [
+        'video/webm;codecs=vp9,opus',
+        'video/webm;codecs=vp8,opus',
+        'video/webm'
+      ];
+      const mimeType = preferredMimes.find(m => MediaRecorder.isTypeSupported(m)) || 'video/webm';
+      let recorder;
+      try {
+        recorder = new MediaRecorder(stream, {
+          mimeType,
+          videoBitsPerSecond: preset.videoBitsPerSecond,
+          audioBitsPerSecond: preset.audioBitsPerSecond
+        });
+      } catch {
+        recorder = new MediaRecorder(stream, { mimeType });
+      }
       const chunks = [];
       recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
       const done = new Promise(r => { recorder.onstop = r; });
@@ -1348,18 +1737,23 @@
       function frame(now) {
         const elapsed = (now - t0) / 1000;
         if (elapsed >= cursor) { recorder.stop(); return; }
-        outCtx.globalCompositeOperation = 'source-over';
-        outCtx.globalAlpha = 1;
-        outCtx.shadowBlur = 0;
-        outCtx.filter = 'none';
-        outCtx.clearRect(0, 0, W, H);
+        masterCtx.globalCompositeOperation = 'source-over';
+        masterCtx.globalAlpha = 1;
+        masterCtx.shadowBlur = 0;
+        masterCtx.filter = 'none';
+        masterCtx.clearRect(0, 0, W, H);
+
         const active = segments.find(s => elapsed >= s.start && elapsed <= s.start + s.duration + 0.35) || segments[segments.length - 1];
         const fadeIn = Math.min(1, Math.max(0, elapsed - active.start) / 0.45);
-        renderScene(outCtx, active.item, active.mode, elapsed, fadeIn, drawExportBg);
+        renderScene(masterCtx, active.item, active.mode, elapsed, fadeIn, drawExportBg);
+
+        outCtx.clearRect(0, 0, outW, outH);
+        outCtx.drawImage(masterCanvas, 0, 0, outW, outH);
+
         stageCtx.clearRect(0, 0, W, H);
-        stageCtx.drawImage(outCanvas, 0, 0);
-        const clipNum = exportVideos.length ? ` | Clip ${(Math.floor(elapsed / rotateSec) % exportVideos.length) + 1}/${exportVideos.length}` : '';
-        status.textContent = `Exporting... ${Math.min(100, Math.round((elapsed / cursor) * 100))}%${clipNum}`;
+        stageCtx.drawImage(masterCanvas, 0, 0);
+        const clipNum = exportVideos.length ? ` | Clip ${resolveClipAtTime(elapsed, activeClipConfigs).idx + 1}/${exportVideos.length}` : '';
+        status.textContent = `Exporting (${preset.badge} ${outFps}fps)... ${Math.min(100, Math.round((elapsed / cursor) * 100))}%${clipNum}`;
         requestAnimationFrame(frame);
       }
       requestAnimationFrame(frame);
@@ -1371,8 +1765,13 @@
       const blob = new Blob(chunks, { type: mimeType });
       const url = URL.createObjectURL(blob);
       const vid = document.getElementById('reelPreview'); const dl = document.getElementById('downloadReel');
-      vid.src = url; vid.style.display = 'inline-block'; dl.href = url; dl.style.display = 'inline-block';
-      status.textContent = 'Reel export complete!'; renderBtn.disabled = false;
+      vid.src = url; vid.style.display = 'inline-block';
+      dl.href = url;
+      dl.download = `SunKSamajh_Reel_${preset.width}x${preset.height}_${outFps}fps.webm`;
+      dl.textContent = `⬇ Reel Download Karein (${formatFileSize(blob.size)})`;
+      dl.style.display = 'inline-block';
+      status.textContent = `Export complete! (${preset.title} • Actual Size: ${formatFileSize(blob.size)})`;
+      renderBtn.disabled = false;
     }
 
     // 1-Click PWA Install Button + Service Worker
