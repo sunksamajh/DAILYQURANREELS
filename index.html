@@ -185,7 +185,7 @@
       </div>
 
       <div class="drop-zone" id="bgDropZone">
-        Yahan local BG video files drag-and-drop karein (Pinterest se direct export CORS ki wajah se block hota hai)
+        Yahan local BG video files drag-and-drop karein (3+ min reel ke liye multiple clips auto-rotate hongi)
       </div>
 
       <div class="controls-bar">
@@ -249,6 +249,7 @@
       </div>
 
       <div class="sliders-box">
+        <div class="slider-row"><span>Clip Rotate (s)</span><input type="range" id="clipRotateSec" min="10" max="60" step="2" value="28" oninput="updateClipRotateLabel()"><span id="clipRotateVal">28s</span></div>
         <div class="slider-row"><span>Surah Y</span><input type="range" id="surahY" min="110" max="1500" value="225" oninput="syncLayoutFromSliders()"><span id="surahYVal">225</span></div>
         <div class="slider-row"><span>Arabic Y</span><input type="range" id="arabicY" min="250" max="1550" value="620" oninput="syncLayoutFromSliders()"><span id="arabicYVal">620</span></div>
         <div class="slider-row"><span>Urdu Y</span><input type="range" id="urduY" min="420" max="1720" value="1060" oninput="syncLayoutFromSliders()"><span id="urduYVal">1060</span></div>
@@ -327,7 +328,8 @@
           tiktok: document.getElementById('socialTiktok').value,
           facebook: document.getElementById('socialFacebook').value,
           instagram: document.getElementById('socialInstagram').value,
-          youtube: document.getElementById('socialYoutube').value
+          youtube: document.getElementById('socialYoutube').value,
+          clipRotateSec: document.getElementById('clipRotateSec').value
         }));
       } catch {}
     }
@@ -344,7 +346,15 @@
         if (p.facebook) document.getElementById('socialFacebook').value = p.facebook;
         if (p.instagram) document.getElementById('socialInstagram').value = p.instagram;
         if (p.youtube) document.getElementById('socialYoutube').value = p.youtube;
+        if (p.clipRotateSec) document.getElementById('clipRotateSec').value = p.clipRotateSec;
       } catch {}
+      updateClipRotateLabel();
+    }
+
+    function updateClipRotateLabel() {
+      const v = document.getElementById('clipRotateSec').value;
+      document.getElementById('clipRotateVal').textContent = `${v}s`;
+      savePrefs();
     }
 
     function saveAndDraw() { savePrefs(); drawStage(); }
@@ -429,7 +439,7 @@
       const clip = bgClips[idx];
       bgVideoEl = document.createElement('video');
       bgVideoEl.src = clip.url; bgVideoEl.loop = true; bgVideoEl.muted = true; bgVideoEl.playsInline = true;
-      await bgVideoEl.play();
+      await bgVideoEl.play().catch(() => {});
       renderClipStrip(); requestAnimationFrame(loopStageVideo);
     }
 
@@ -446,7 +456,7 @@
       bgClips.forEach((c, i) => {
         const pill = document.createElement('button');
         pill.type = 'button'; pill.className = `clip-pill ${i === activeClipIdx ? 'active' : ''}`;
-        pill.textContent = c.name.slice(0, 18);
+        pill.textContent = `${i + 1}. ${c.name.slice(0, 16)}`;
         pill.onclick = () => selectBgClip(i);
         strip.appendChild(pill);
       });
@@ -496,25 +506,37 @@
       ctx.restore();
     }
 
-    function drawBackground(ctx, darkAlpha = 0.62) {
+    function drawVideoCover(ctx, vid) {
+      const s = Math.max(W / vid.videoWidth, H / vid.videoHeight);
+      const vw = vid.videoWidth * s, vh = vid.videoHeight * s;
+      ctx.drawImage(vid, (W - vw) / 2, (H - vh) / 2, vw, vh);
+    }
+
+    function drawGradientBg(ctx) {
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, '#062826'); g.addColorStop(0.55, '#0b172a'); g.addColorStop(1, '#050811');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    }
+
+    function drawBackground(ctx, darkAlpha = 0.62, customDrawer = null) {
+      if (typeof customDrawer === 'function') {
+        customDrawer(ctx, darkAlpha);
+        return;
+      }
       if (bgVideoEl && bgVideoEl.readyState >= 2) {
-        const s = Math.max(W / bgVideoEl.videoWidth, H / bgVideoEl.videoHeight);
-        const vw = bgVideoEl.videoWidth * s, vh = bgVideoEl.videoHeight * s;
-        ctx.drawImage(bgVideoEl, (W - vw) / 2, (H - vh) / 2, vw, vh);
+        drawVideoCover(ctx, bgVideoEl);
       } else {
-        const g = ctx.createLinearGradient(0, 0, 0, H);
-        g.addColorStop(0, '#062826'); g.addColorStop(0.55, '#0b172a'); g.addColorStop(1, '#050811');
-        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        drawGradientBg(ctx);
       }
       ctx.fillStyle = `rgba(0,0,0,${darkAlpha})`; ctx.fillRect(0, 0, W, H);
     }
 
-    function renderOutroScene(ctx, elapsed, fadeIn = 1) {
+    function renderOutroScene(ctx, elapsed, fadeIn = 1, customDrawer = null) {
       const glowColor = document.getElementById('glowColor').value;
       const fatherName = (document.getElementById('fatherName').value || '').trim();
       const pulse = 0.78 + 0.22 * Math.sin(elapsed * 4.5);
 
-      drawBackground(ctx, 0.76);
+      drawBackground(ctx, 0.76, customDrawer);
 
       ctx.save();
       ctx.globalAlpha = fadeIn;
@@ -606,8 +628,8 @@
       ctx.restore();
     }
 
-    function renderScene(ctx, item, mode, elapsed, fadeIn = 1) {
-      if (mode === 'outro') { renderOutroScene(ctx, elapsed, fadeIn); return; }
+    function renderScene(ctx, item, mode, elapsed, fadeIn = 1, customDrawer = null) {
+      if (mode === 'outro') { renderOutroScene(ctx, elapsed, fadeIn, customDrawer); return; }
 
       const glowEnabled = document.getElementById('glowEnabled').checked;
       const glowColor = document.getElementById('glowColor').value;
@@ -617,7 +639,7 @@
       const isAr = mode === 'ar';
       const isUr = mode === 'ur';
 
-      drawBackground(ctx, 0.58);
+      drawBackground(ctx, 0.58, customDrawer);
 
       ctx.save(); ctx.textAlign = 'center';
       if (surahImgEl && surahImgEl.naturalWidth) {
@@ -717,7 +739,15 @@
     async function playSequence() {
       const status = document.getElementById('status');
       stageView = 'ayah';
+      const rotateSec = Math.max(10, Number(document.getElementById('clipRotateSec').value) || 28);
+      const seqStart = performance.now();
+
       for (let i = 0; i < ayahsData.length; i++) {
+        if (bgClips.length > 1) {
+          const elapsedSec = (performance.now() - seqStart) / 1000;
+          const nextIdx = Math.floor(elapsedSec / rotateSec) % bgClips.length;
+          if (nextIdx !== activeClipIdx) await selectBgClip(nextIdx);
+        }
         previewIndex = i; previewMode = 'ar'; drawStage(performance.now() / 1000);
         status.textContent = `Preview: ${ayahsData[i].ref} (Arabic)`;
         await playUrl(ayahsData[i].arUrl); await sleep(350);
@@ -746,6 +776,7 @@
       const status = document.getElementById('status');
       const renderBtn = document.getElementById('renderBtn');
       const outroEnabled = document.getElementById('outroEnabled').checked;
+      const rotateSec = Math.max(10, Number(document.getElementById('clipRotateSec').value) || 28);
       renderBtn.disabled = true;
 
       const outCanvas = document.createElement('canvas'); outCanvas.width = W; outCanvas.height = H;
@@ -766,11 +797,55 @@
           cursor += urBuf.duration + 0.5;
         }
       } catch (e) {
-        status.textContent = 'Browser CORS error: Live Server par khol kar try karein.';
+        status.textContent = 'Browser CORS error: HTTPS / Live Server par khol kar try karein.';
         renderBtn.disabled = false; return;
       }
 
-      if (outroEnabled) { segments.push({ item: ayahsData[0], mode: 'outro', start: cursor, duration: OUTRO_DURATION, buffer: null }); cursor += OUTRO_DURATION; }
+      if (outroEnabled) {
+        segments.push({ item: ayahsData[0], mode: 'outro', start: cursor, duration: OUTRO_DURATION, buffer: null });
+        cursor += OUTRO_DURATION;
+      }
+
+      const exportVideos = (activeClipIdx === -1 ? [] : bgClips).map(clip => {
+        const v = document.createElement('video');
+        v.src = clip.url;
+        v.loop = true;
+        v.muted = true;
+        v.playsInline = true;
+        v.play().catch(() => {});
+        return v;
+      });
+
+      function drawExportBg(ctx, elapsed, darkAlpha) {
+        if (exportVideos.length > 0) {
+          const idx = Math.floor(elapsed / rotateSec) % exportVideos.length;
+          const nextIdx = (idx + 1) % exportVideos.length;
+          const posInSlot = elapsed % rotateSec;
+          const blendWindow = 0.45;
+
+          const curVid = exportVideos[idx];
+          if (curVid && curVid.readyState >= 2) {
+            drawVideoCover(ctx, curVid);
+          } else {
+            drawGradientBg(ctx);
+          }
+
+          if (exportVideos.length > 1 && posInSlot > rotateSec - blendWindow) {
+            const nxtVid = exportVideos[nextIdx];
+            if (nxtVid && nxtVid.readyState >= 2) {
+              const alpha = Math.min(1, (posInSlot - (rotateSec - blendWindow)) / blendWindow);
+              ctx.save();
+              ctx.globalAlpha = alpha;
+              drawVideoCover(ctx, nxtVid);
+              ctx.restore();
+            }
+          }
+        } else {
+          drawGradientBg(ctx);
+        }
+        ctx.fillStyle = `rgba(0,0,0,${darkAlpha})`;
+        ctx.fillRect(0, 0, W, H);
+      }
 
       const stream = outCanvas.captureStream(30);
       dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
@@ -792,13 +867,17 @@
         if (elapsed >= cursor) { recorder.stop(); return; }
         const active = segments.find(s => elapsed >= s.start && elapsed <= s.start + s.duration + 0.35) || segments[segments.length - 1];
         const fadeIn = Math.min(1, Math.max(0, elapsed - active.start) / 0.45);
-        renderScene(outCtx, active.item, active.mode, elapsed, fadeIn);
+        renderScene(outCtx, active.item, active.mode, elapsed, fadeIn, drawExportBg);
         stageCtx.drawImage(outCanvas, 0, 0);
-        status.textContent = `Exporting... ${Math.min(100, Math.round((elapsed / cursor) * 100))}%`;
+        const clipNum = exportVideos.length ? ` | Clip ${(Math.floor(elapsed / rotateSec) % exportVideos.length) + 1}/${exportVideos.length}` : '';
+        status.textContent = `Exporting... ${Math.min(100, Math.round((elapsed / cursor) * 100))}%${clipNum}`;
         requestAnimationFrame(frame);
       }
       requestAnimationFrame(frame);
       await done;
+
+      exportVideos.forEach(v => { v.pause(); v.removeAttribute('src'); v.load(); });
+      audioCtx.close().catch(() => {});
 
       const blob = new Blob(chunks, { type: mimeType });
       const url = URL.createObjectURL(blob);
