@@ -348,7 +348,7 @@
     const OUTRO_DURATION = 5.0;
     const GAP_AR_UR = 0.4;
     const GAP_NEXT_AYAH = 0.5;
-    const STORAGE_KEY = 'sunksamajh_reel_prefs_v6';
+    const STORAGE_KEY = 'sunksamajh_reel_prefs_v7';
     const stageCanvas = document.getElementById('stageCanvas');
     const stageCtx = stageCanvas.getContext('2d');
 
@@ -678,7 +678,7 @@
       document.getElementById('fontScaleVal').textContent = `${layout.fontScale.toFixed(2)}x`;
       document.getElementById('surahScaleVal').textContent = `${layout.surahScale.toFixed(2)}x`;
       const frameH = document.getElementById('stageFrame').clientHeight;
-      document.getElementById('chipSurah').style.top = `${Math.max(6, (layout.surahY / H) * frameH - 36)}px`;
+      document.getElementById('chipSurah').style.top = `${Math.max(4, (layout.surahY / H) * frameH - 72)}px`;
       document.getElementById('chipArabic').style.top = `${Math.max(6, (layout.arabicY / H) * frameH - 36)}px`;
       document.getElementById('chipUrdu').style.top = `${Math.max(6, (layout.urduY / H) * frameH - 36)}px`;
     }
@@ -891,14 +891,17 @@
       drawBackground(ctx, 0.58, customDrawer);
 
       ctx.save(); ctx.textAlign = 'center';
+      let refY = layout.surahY + Math.max(68, 52 * layout.surahScale);
       const surahSrc = getTintedSurahSource(glowColor);
       if (surahSrc && surahImgEl && surahImgEl.naturalWidth) {
         const baseW = 540 * layout.surahScale;
         const baseH = 180 * layout.surahScale;
         const ratio = Math.min(baseW / surahImgEl.naturalWidth, baseH / surahImgEl.naturalHeight);
         const iw = surahImgEl.naturalWidth * ratio, ih = surahImgEl.naturalHeight * ratio;
+        const topY = layout.surahY - ih / 2;
         ctx.shadowColor = hexToRgba(glowColor, 0.65); ctx.shadowBlur = 24;
-        ctx.drawImage(surahSrc, (W - iw) / 2, layout.surahY - ih / 2, iw, ih);
+        ctx.drawImage(surahSrc, (W - iw) / 2, topY, iw, ih);
+        refY = topY + ih + 46;
       } else {
         ctx.shadowColor = hexToRgba(glowColor, 0.65); ctx.shadowBlur = 26;
         ctx.fillStyle = '#fde68a'; ctx.font = `700 ${Math.round(82 * scale * layout.surahScale)}px "Aref Ruqaa", "Amiri", serif`;
@@ -906,8 +909,8 @@
       }
       ctx.restore();
 
-      ctx.fillStyle = 'rgba(226,232,240,0.85)'; ctx.font = '600 30px system-ui, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(item.ref, W / 2, layout.surahY + Math.max(68, 52 * layout.surahScale));
+      ctx.fillStyle = 'rgba(226,232,240,0.88)'; ctx.font = '600 30px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(item.ref, W / 2, refY);
 
       if (watermark) {
         ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.font = '500 28px system-ui, sans-serif';
