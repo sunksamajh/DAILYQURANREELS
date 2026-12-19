@@ -301,6 +301,7 @@
           <label><input type="checkbox" id="outroEnabled" checked onchange="updateTotalDurationBanner(); drawStage()"> Auto Sadqa-e-Jariya Outro</label>
           <label><input type="checkbox" id="urduClarityEq" checked onchange="savePrefs()"> Urdu Clarity EQ</label>
           <label><input type="checkbox" id="colorizeSurahPng" checked onchange="drawStage()"> Colorize Surah PNG</label>
+          <label><input type="checkbox" id="refAutoPos" checked onchange="syncLayoutFromSliders()"> Ref Auto (PNG ke neechay)</label>
           <label>Glow: <input type="color" id="glowColor" value="#fbbf24" onchange="drawStage()"></label>
         </div>
       </div>
@@ -309,6 +310,7 @@
         <div class="slider-row"><span>Clip Rotate (s)</span><input type="range" id="clipRotateSec" min="10" max="60" step="2" value="28" oninput="updateClipRotateLabel()"><span id="clipRotateVal">28s</span></div>
         <div class="slider-row"><span>Surah Scale</span><input type="range" id="surahScale" min="0.40" max="2.20" step="0.05" value="1.00" oninput="syncLayoutFromSliders()"><span id="surahScaleVal">1.00x</span></div>
         <div class="slider-row"><span>Surah Y</span><input type="range" id="surahY" min="110" max="1500" value="225" oninput="syncLayoutFromSliders()"><span id="surahYVal">225</span></div>
+        <div class="slider-row"><span>Ref Y (Ayah Tag)</span><input type="range" id="refY" min="140" max="1650" value="415" oninput="onManualRefSlider()"><span id="refYVal">415</span></div>
         <div class="slider-row"><span>Arabic Y</span><input type="range" id="arabicY" min="250" max="1550" value="620" oninput="syncLayoutFromSliders()"><span id="arabicYVal">620</span></div>
         <div class="slider-row"><span>Urdu Y</span><input type="range" id="urduY" min="420" max="1720" value="1060" oninput="syncLayoutFromSliders()"><span id="urduYVal">1060</span></div>
         <div class="slider-row"><span>Font Scale</span><input type="range" id="fontScale" min="0.7" max="1.35" step="0.05" value="1" oninput="syncLayoutFromSliders()"><span id="fontScaleVal">1.00x</span></div>
@@ -327,7 +329,7 @@
     </div>
 
     <div class="panel stage-panel">
-      <div class="stage-hint">Live 9:16 Stage — Handles drag karke Surah, Arabic aur Urdu ki jagah set karein</div>
+      <div class="stage-hint">Live 9:16 Stage — Handles drag karke Surah, Ref, Arabic aur Urdu ki jagah set karein</div>
       <div class="stage-actions">
         <button type="button" class="btn-muted btn-mini" onclick="toggleStageMode('ayah')">Ayah View</button>
         <button type="button" class="btn-muted btn-mini" onclick="toggleStageMode('outro')">Outro View</button>
@@ -335,6 +337,7 @@
       <div class="stage-frame" id="stageFrame">
         <canvas id="stageCanvas" width="1080" height="1920"></canvas>
         <div class="drag-chip" id="chipSurah" data-target="surahY">↕ Surah</div>
+        <div class="drag-chip" id="chipRef" data-target="refY">↕ Ref</div>
         <div class="drag-chip" id="chipArabic" data-target="arabicY">↕ Arabic</div>
         <div class="drag-chip" id="chipUrdu" data-target="urduY">↕ Urdu</div>
       </div>
@@ -348,7 +351,7 @@
     const OUTRO_DURATION = 5.0;
     const GAP_AR_UR = 0.4;
     const GAP_NEXT_AYAH = 0.5;
-    const STORAGE_KEY = 'sunksamajh_reel_prefs_v7';
+    const STORAGE_KEY = 'sunksamajh_reel_prefs_v8';
     const stageCanvas = document.getElementById('stageCanvas');
     const stageCtx = stageCanvas.getContext('2d');
 
@@ -366,7 +369,7 @@
     let surahMetaCache = {};
     let surahMetaTimer = null;
 
-    const layout = { surahY: 225, arabicY: 620, urduY: 1060, fontScale: 1, surahScale: 1 };
+    const layout = { surahY: 225, refY: 415, arabicY: 620, urduY: 1060, fontScale: 1, surahScale: 1 };
     const audioMix = { quran: 1.0, urdu: 1.2, bg: 0.0 };
     const audioSpeed = { quran: 1.0, urdu: 1.0 };
 
@@ -384,6 +387,25 @@
         img.onload = () => drawStage();
         logoImgs[k] = img;
       }
+    }
+
+    function computeAutoRefY() {
+      if (surahImgEl && surahImgEl.naturalWidth) {
+        const baseW = 540 * layout.surahScale;
+        const baseH = 180 * layout.surahScale;
+        const ratio = Math.min(baseW / surahImgEl.naturalWidth, baseH / surahImgEl.naturalHeight);
+        const ih = surahImgEl.naturalHeight * ratio;
+        return Math.round(layout.surahY - ih / 2 + ih + 52);
+      }
+      return Math.round(layout.surahY + Math.max(68, 52 * layout.surahScale));
+    }
+
+    function onManualRefSlider() {
+      document.getElementById('refAutoPos').checked = false;
+      layout.refY = Number(document.getElementById('refY').value);
+      updateChipsAndLabels();
+      savePrefs();
+      drawStage();
     }
 
     async function syncSurahMeta() {
@@ -579,7 +601,13 @@
           urduClarityEq: document.getElementById('urduClarityEq').checked,
           withoutTranslation: document.getElementById('withoutTranslation').checked,
           colorizeSurahPng: document.getElementById('colorizeSurahPng').checked,
-          surahScale: document.getElementById('surahScale').value
+          refAutoPos: document.getElementById('refAutoPos').checked,
+          surahScale: document.getElementById('surahScale').value,
+          surahY: layout.surahY,
+          refY: layout.refY,
+          arabicY: layout.arabicY,
+          urduY: layout.urduY,
+          fontScale: layout.fontScale
         }));
       } catch {}
     }
@@ -605,10 +633,16 @@
         if (p.urduClarityEq !== undefined) document.getElementById('urduClarityEq').checked = p.urduClarityEq;
         if (p.withoutTranslation !== undefined) document.getElementById('withoutTranslation').checked = p.withoutTranslation;
         if (p.colorizeSurahPng !== undefined) document.getElementById('colorizeSurahPng').checked = p.colorizeSurahPng;
+        if (p.refAutoPos !== undefined) document.getElementById('refAutoPos').checked = p.refAutoPos;
         if (p.surahScale !== undefined) {
           document.getElementById('surahScale').value = p.surahScale;
           layout.surahScale = Number(p.surahScale) || 1;
         }
+        if (p.surahY !== undefined) { layout.surahY = Number(p.surahY); document.getElementById('surahY').value = layout.surahY; }
+        if (p.refY !== undefined) { layout.refY = Number(p.refY); document.getElementById('refY').value = layout.refY; }
+        if (p.arabicY !== undefined) { layout.arabicY = Number(p.arabicY); document.getElementById('arabicY').value = layout.arabicY; }
+        if (p.urduY !== undefined) { layout.urduY = Number(p.urduY); document.getElementById('urduY').value = layout.urduY; }
+        if (p.fontScale !== undefined) { layout.fontScale = Number(p.fontScale); document.getElementById('fontScale').value = layout.fontScale; }
       } catch {}
       updateClipRotateLabel();
       syncAudioMix();
@@ -658,12 +692,21 @@
       layout.urduY = Number(document.getElementById('urduY').value);
       layout.fontScale = Number(document.getElementById('fontScale').value);
       layout.surahScale = Number(document.getElementById('surahScale').value);
+      if (document.getElementById('refAutoPos').checked) {
+        layout.refY = computeAutoRefY();
+        document.getElementById('refY').value = layout.refY;
+      } else {
+        layout.refY = Number(document.getElementById('refY').value);
+      }
       updateChipsAndLabels(); savePrefs(); drawStage();
     }
 
     function resetLayout() {
       layout.surahY = 225; layout.arabicY = 620; layout.urduY = 1060; layout.fontScale = 1; layout.surahScale = 1;
+      document.getElementById('refAutoPos').checked = true;
+      layout.refY = computeAutoRefY();
       document.getElementById('surahY').value = 225;
+      document.getElementById('refY').value = layout.refY;
       document.getElementById('arabicY').value = 620;
       document.getElementById('urduY').value = 1060;
       document.getElementById('fontScale').value = 1;
@@ -673,19 +716,25 @@
 
     function updateChipsAndLabels() {
       document.getElementById('surahYVal').textContent = layout.surahY;
+      document.getElementById('refYVal').textContent = layout.refY;
       document.getElementById('arabicYVal').textContent = layout.arabicY;
       document.getElementById('urduYVal').textContent = layout.urduY;
       document.getElementById('fontScaleVal').textContent = `${layout.fontScale.toFixed(2)}x`;
       document.getElementById('surahScaleVal').textContent = `${layout.surahScale.toFixed(2)}x`;
       const frameH = document.getElementById('stageFrame').clientHeight;
-      document.getElementById('chipSurah').style.top = `${Math.max(4, (layout.surahY / H) * frameH - 72)}px`;
+      document.getElementById('chipSurah').style.top = `${Math.max(4, (layout.surahY / H) * frameH - 68)}px`;
+      document.getElementById('chipRef').style.top = `${Math.max(24, (layout.refY / H) * frameH - 28)}px`;
       document.getElementById('chipArabic').style.top = `${Math.max(6, (layout.arabicY / H) * frameH - 36)}px`;
       document.getElementById('chipUrdu').style.top = `${Math.max(6, (layout.urduY / H) * frameH - 36)}px`;
     }
 
     let activeDrag = null;
     document.querySelectorAll('.drag-chip').forEach(chip => {
-      chip.addEventListener('pointerdown', e => { activeDrag = chip.dataset.target; chip.setPointerCapture(e.pointerId); });
+      chip.addEventListener('pointerdown', e => {
+        activeDrag = chip.dataset.target;
+        if (activeDrag === 'refY') document.getElementById('refAutoPos').checked = false;
+        chip.setPointerCapture(e.pointerId);
+      });
       chip.addEventListener('pointermove', e => {
         if (!activeDrag) return;
         const rect = document.getElementById('stageFrame').getBoundingClientRect();
@@ -696,9 +745,13 @@
         slider.min = Math.min(Number(slider.min), canvasY);
         slider.max = Math.max(Number(slider.max), canvasY);
         slider.value = canvasY;
+        if (activeDrag === 'surahY' && document.getElementById('refAutoPos').checked) {
+          layout.refY = computeAutoRefY();
+          document.getElementById('refY').value = layout.refY;
+        }
         updateChipsAndLabels(); drawStage();
       });
-      chip.addEventListener('pointerup', () => { activeDrag = null; });
+      chip.addEventListener('pointerup', () => { activeDrag = null; savePrefs(); });
     });
 
     async function selectBgClip(idx) {
@@ -757,7 +810,14 @@
       tintedSurahColor = '';
       surahImgEl = new Image();
       surahImgEl.src = URL.createObjectURL(f);
-      surahImgEl.onload = drawStage;
+      surahImgEl.onload = () => {
+        if (document.getElementById('refAutoPos').checked) {
+          layout.refY = computeAutoRefY();
+          document.getElementById('refY').value = layout.refY;
+          updateChipsAndLabels();
+        }
+        drawStage();
+      };
     });
 
     function loopStageVideo() { drawStage(); if (bgVideoEl && !bgVideoEl.paused) requestAnimationFrame(loopStageVideo); }
@@ -891,7 +951,6 @@
       drawBackground(ctx, 0.58, customDrawer);
 
       ctx.save(); ctx.textAlign = 'center';
-      let refY = layout.surahY + Math.max(68, 52 * layout.surahScale);
       const surahSrc = getTintedSurahSource(glowColor);
       if (surahSrc && surahImgEl && surahImgEl.naturalWidth) {
         const baseW = 540 * layout.surahScale;
@@ -901,7 +960,6 @@
         const topY = layout.surahY - ih / 2;
         ctx.shadowColor = hexToRgba(glowColor, 0.65); ctx.shadowBlur = 24;
         ctx.drawImage(surahSrc, (W - iw) / 2, topY, iw, ih);
-        refY = topY + ih + 46;
       } else {
         ctx.shadowColor = hexToRgba(glowColor, 0.65); ctx.shadowBlur = 26;
         ctx.fillStyle = '#fde68a'; ctx.font = `700 ${Math.round(82 * scale * layout.surahScale)}px "Aref Ruqaa", "Amiri", serif`;
@@ -909,6 +967,7 @@
       }
       ctx.restore();
 
+      const refY = document.getElementById('refAutoPos').checked ? computeAutoRefY() : layout.refY;
       ctx.fillStyle = 'rgba(226,232,240,0.88)'; ctx.font = '600 30px system-ui, sans-serif'; ctx.textAlign = 'center';
       ctx.fillText(item.ref, W / 2, refY);
 
