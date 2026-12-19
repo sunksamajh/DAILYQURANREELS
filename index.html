@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Quran Reel Auto-Maker (Outro + Logos) - #SunKSamajh | a project by :XaviSoft</title>
+  <title>Quran Reel Auto-Maker (Outro + Logos + PWA) - #SunKSamajh | a project by :XaviSoft</title>
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#0284c7">
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Noto+Nastaliq+Urdu:wght@400;700&display=swap" rel="stylesheet">
   <style>
     body {
@@ -29,6 +31,13 @@
       padding: 22px;
       border-radius: 14px;
       box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+    }
+    .header-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
     }
     h2 { margin: 0; color: #38bdf8; font-size: 22px; }
     .subtitle { font-size: 13px; color: #94a3b8; margin: 6px 0 16px; }
@@ -152,7 +161,10 @@
 <body>
   <div class="app-shell">
     <div class="panel">
-      <h2>Quran Reel Auto-Maker</h2>
+      <div class="header-row">
+        <h2>Quran Reel Auto-Maker</h2>
+        <button type="button" class="btn-green btn-mini" id="installAppBtn">📲 Install App</button>
+      </div>
       <div class="subtitle">Live Stage Drag + Surah Calligraphy + Audio-Synced Glow + Custom Outro & Logos (#SunKSamajh)</div>
 
       <div class="grid-3">
@@ -793,6 +805,57 @@
       const vid = document.getElementById('reelPreview'); const dl = document.getElementById('downloadReel');
       vid.src = url; vid.style.display = 'inline-block'; dl.href = url; dl.style.display = 'inline-block';
       status.textContent = 'Reel export complete!'; renderBtn.disabled = false;
+    }
+
+    // 1-Click PWA Install Button + Service Worker
+    let deferredInstallPrompt = null;
+    const installBtn = document.getElementById('installAppBtn');
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    const isIosSafari = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
+
+    if (isStandalone) {
+      installBtn.textContent = '✓ Installed';
+      installBtn.disabled = true;
+    } else if (isIosSafari) {
+      installBtn.textContent = '📲 Add to Home Screen';
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      installBtn.textContent = '📲 Install App';
+      installBtn.disabled = false;
+    });
+
+    installBtn.addEventListener('click', async () => {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        if (choice.outcome === 'accepted') {
+          installBtn.textContent = '✓ Installed';
+          installBtn.disabled = true;
+        }
+        return;
+      }
+      if (isIosSafari) {
+        document.getElementById('status').textContent = 'iPhone/iPad mein: Share button → Add to Home Screen dabayein.';
+      } else {
+        document.getElementById('status').textContent = 'Browser menu (⋮) → Install app / Add to Home Screen use karein.';
+      }
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      installBtn.textContent = '✓ Installed';
+      installBtn.disabled = true;
+      document.getElementById('status').textContent = '#SunKSamajh app install ho gayi hai!';
+    });
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
     }
 
     initLogos();
