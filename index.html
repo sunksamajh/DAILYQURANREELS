@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quran Reel Auto-Maker (Outro + Logos) - #SunKSamajh | a project by :XaviSoft</title>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Noto+Nastaliq+Urdu:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      margin: 0;
+      padding: 24px 16px;
+    }
+    .app-shell {
+      max-width: 1160px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 22px;
+      align-items: start;
+    }
+    @media (max-width: 900px) {
+      .app-shell { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: #1e293b;
+      padding: 22px;
+      border-radius: 14px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+    }
+    h2 { margin: 0; color: #38bdf8; font-size: 22px; }
+    .subtitle { font-size: 13px; color: #94a3b8; margin: 6px 0 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    label { font-size: 12px; color: #cbd5e1; display: block; margin-bottom: 4px; }
+    input[type="number"], input[type="file"], input[type="range"], input[type="text"] {
+      width: 100%;
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #fff;
+      font-size: 13px;
+      box-sizing: border-box;
+    }
+    input[type="range"] { padding: 4px 0; border: none; background: transparent; }
+    .drop-zone {
+      border: 1.5px dashed #475569;
+      border-radius: 10px;
+      padding: 10px 12px;
+      text-align: center;
+      font-size: 12px;
+      color: #94a3b8;
+      background: #0f172a;
+      margin-bottom: 12px;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .drop-zone.dragover {
+      border-color: #38bdf8;
+      background: rgba(2, 132, 199, 0.14);
+      color: #e0f2fe;
+    }
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 13px;
+    }
+    .controls-left { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+    .controls-bar label { display: inline-flex; align-items: center; gap: 6px; margin: 0; cursor: pointer; }
+    input[type="color"] { width: 32px; height: 24px; border: none; background: transparent; cursor: pointer; padding: 0; }
+    .outro-box {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .outro-title { font-size: 12px; font-weight: 600; color: #fde68a; margin-bottom: 8px; }
+    .social-row { display: flex; align-items: center; gap: 8px; }
+    .social-badge {
+      width: 28px; height: 28px; border-radius: 7px;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: #1e293b; border: 1px solid #334155; flex-shrink: 0;
+    }
+    .social-badge svg { width: 16px; height: 16px; }
+    .clip-strip { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .clip-pill {
+      padding: 6px 10px; border-radius: 999px; font-size: 12px;
+      background: #0f172a; border: 1px solid #475569; color: #e2e8f0; cursor: pointer;
+    }
+    .clip-pill.active { background: #0284c7; border-color: #38bdf8; color: #fff; font-weight: 600; }
+    .sliders-box {
+      background: #0f172a; border: 1px solid #334155;
+      border-radius: 10px; padding: 12px; margin-bottom: 12px;
+    }
+    .slider-row { display: grid; grid-template-columns: 110px 1fr 56px; gap: 8px; align-items: center; margin-bottom: 6px; font-size: 12px; }
+    .slider-row:last-child { margin-bottom: 0; }
+    button {
+      background: #0284c7; color: #fff; border: none; padding: 11px 14px;
+      border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; width: 100%;
+    }
+    button:hover { background: #0369a1; }
+    button:disabled { background: #475569; cursor: not-allowed; }
+    .btn-mini { width: auto; padding: 6px 10px; font-size: 12px; }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr 0.7fr; gap: 8px; margin-top: 8px; }
+    .btn-green { background: #10b981; }
+    .btn-green:hover { background: #059669; }
+    .btn-gold { background: #d97706; }
+    .btn-gold:hover { background: #b45309; }
+    .btn-muted { background: #334155; }
+    .btn-muted:hover { background: #475569; }
+    .status { font-size: 13px; color: #fbbf24; margin-top: 10px; text-align: center; min-height: 18px; }
+
+    /* Live Stage */
+    .stage-panel { text-align: center; position: sticky; top: 20px; }
+    .stage-hint { font-size: 12px; color: #94a3b8; margin-bottom: 10px; }
+    .stage-actions { display: flex; gap: 8px; justify-content: center; margin-bottom: 10px; }
+    .stage-frame {
+      position: relative; width: 300px; height: 533px; margin: 0 auto;
+      border-radius: 16px; overflow: hidden; border: 2px solid #334155;
+      background: #050811; touch-action: none; user-select: none;
+    }
+    .stage-frame canvas { width: 100%; height: 100%; display: block; }
+    .drag-chip {
+      position: absolute; left: 50%; transform: translateX(-50%);
+      padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 600;
+      background: rgba(15, 23, 42, 0.75); color: #fde68a;
+      border: 1px dashed rgba(251, 191, 36, 0.6); cursor: grab; white-space: nowrap;
+    }
+    .drag-chip:active { cursor: grabbing; background: rgba(2, 132, 199, 0.88); color: #fff; }
+    .dl-link { display: none; margin-top: 10px; color: #34d399; font-weight: 600; text-decoration: none; font-size: 13px; }
+    video#reelPreview { width: 220px; height: 391px; border-radius: 12px; margin-top: 10px; display: none; background: #000; }
+
+    .results { margin-top: 18px; }
+    .ayah-card { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+    .ayah-title { font-size: 12px; color: #fbbf24; margin-bottom: 6px; }
+    .arabic-text { font-family: 'Amiri', serif; font-size: 20px; direction: rtl; text-align: right; margin-bottom: 6px; }
+    .urdu-text { font-family: 'Noto Nastaliq Urdu', serif; font-size: 15px; direction: rtl; text-align: right; color: #cbd5e1; }
+    .footer-note { margin-top: 14px; font-size: 11px; color: #64748b; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="panel">
+      <h2>Quran Reel Auto-Maker</h2>
+      <div class="subtitle">Live Stage Drag + Surah Calligraphy + Audio-Synced Glow + Custom Outro & Logos (#SunKSamajh)</div>
+
+      <div class="grid-3">
+        <div><label>Surah (1-114)</label><input type="number" id="surah" value="94" min="1" max="114"></div>
+        <div><label>From Ayah</label><input type="number" id="fromAyah" value="5" min="1"></div>
+        <div><label>To Ayah</label><input type="number" id="toAyah" value="6" min="1"></div>
+      </div>
+
+      <div class="grid-2">
+        <div><label>BG Videos (Multiple select kar sakte hain)</label><input type="file" id="bgVideoInput" accept="video/*" multiple></div>
+        <div><label>Surah Calligraphy PNG/SVG</label><input type="file" id="surahImgInput" accept="image/*"></div>
+      </div>
+
+      <div class="controls-bar" style="gap:8px;">
+        <input type="text" id="pinUrlInput" placeholder="Pinterest Pin URL paste karein (reference ke liye)">
+        <button type="button" class="btn-muted btn-mini" onclick="openPastedPin()">Open</button>
+        <button type="button" class="btn-muted btn-mini" onclick="clearPinUrl()">Clear</button>
+      </div>
+
+      <div class="drop-zone" id="bgDropZone">
+        Yahan local BG video files drag-and-drop karein (Pinterest se direct export CORS ki wajah se block hota hai)
+      </div>
+
+      <div class="controls-bar">
+        <span style="font-size:12px;color:#cbd5e1;">Pinterest BG Ideas:</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn-muted btn-mini" onclick="openPin('dark rain aesthetic 9 16')">Rain</button>
+          <button type="button" class="btn-muted btn-mini" onclick="openPin('mosque night aesthetic video')">Masjid</button>
+          <button type="button" class="btn-muted btn-mini" onclick="openPin('ocean waves dark loop vertical')">Ocean</button>
+          <button type="button" class="btn-muted btn-mini" onclick="openPin('forest mist dark aesthetic video')">Forest</button>
+        </div>
+      </div>
+
+      <div class="clip-strip" id="clipStrip"></div>
+
+      <div class="outro-box">
+        <div class="outro-title">Outro Settings — Walid Ka Naam & Social Accounts</div>
+        <div class="grid-2">
+          <div>
+            <label>Walid Ka Naam (Urdu / English)</label>
+            <input type="text" id="fatherName" placeholder="e.g. حاجی محمد ..." oninput="saveAndDraw()">
+          </div>
+          <div>
+            <label>Watermark</label>
+            <input type="text" id="watermarkText" value="#SunKSamajh" oninput="saveAndDraw()">
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="social-row">
+            <span class="social-badge" title="TikTok">
+              <svg viewBox="0 0 24 24" fill="#22d3ee"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/></svg>
+            </span>
+            <input type="text" id="socialTiktok" value="#SUNKSAMAJH" oninput="saveAndDraw()">
+          </div>
+          <div class="social-row">
+            <span class="social-badge" title="Facebook">
+              <svg viewBox="0 0 24 24" fill="#3b82f6"><path d="M22 12a10 10 0 1 0-11.56 9.88v-7h-2.4V12h2.4V9.8c0-2.37 1.41-3.68 3.57-3.68 1.03 0 2.11.18 2.11.18v2.33h-1.19c-1.17 0-1.54.73-1.54 1.48V12h2.62l-.42 2.88h-2.2v7A10 10 0 0 0 22 12z"/></svg>
+            </span>
+            <input type="text" id="socialFacebook" value="#SUNKSAMAJH" oninput="saveAndDraw()">
+          </div>
+          <div class="social-row">
+            <span class="social-badge" title="Instagram">
+              <svg viewBox="0 0 24 24" fill="#f472b6"><path d="M7.8 2h8.4C19.4 2 22 4.6 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2zm-.2 2A3.6 3.6 0 0 0 4 7.6v8.8C4 18.39 5.61 20 7.6 20h8.8a3.6 3.6 0 0 0 3.6-3.6V7.6C20 5.61 18.39 4 16.4 4H7.6zm9.65 1.5a1.25 1.25 0 0 1 1.25 1.25A1.25 1.25 0 0 1 17.25 8 1.25 1.25 0 0 1 16 6.75a1.25 1.25 0 0 1 1.25-1.25zM12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5zm0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/></svg>
+            </span>
+            <input type="text" id="socialInstagram" value="#SUNKSAMAJH" oninput="saveAndDraw()">
+          </div>
+          <div class="social-row">
+            <span class="social-badge" title="YouTube">
+              <svg viewBox="0 0 24 24" fill="#ef4444"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>
+            </span>
+            <input type="text" id="socialYoutube" value="#SUNKSAMAJH" oninput="saveAndDraw()">
+          </div>
+        </div>
+      </div>
+
+      <div class="controls-bar">
+        <div class="controls-left">
+          <label><input type="checkbox" id="glowEnabled" checked onchange="drawStage()"> Audio-Synced Glow</label>
+          <label><input type="checkbox" id="outroEnabled" checked onchange="drawStage()"> Auto Sadqa-e-Jariya Outro</label>
+          <label>Glow: <input type="color" id="glowColor" value="#fbbf24" onchange="drawStage()"></label>
+        </div>
+      </div>
+
+      <div class="sliders-box">
+        <div class="slider-row"><span>Surah Y</span><input type="range" id="surahY" min="110" max="1500" value="225" oninput="syncLayoutFromSliders()"><span id="surahYVal">225</span></div>
+        <div class="slider-row"><span>Arabic Y</span><input type="range" id="arabicY" min="250" max="1550" value="620" oninput="syncLayoutFromSliders()"><span id="arabicYVal">620</span></div>
+        <div class="slider-row"><span>Urdu Y</span><input type="range" id="urduY" min="420" max="1720" value="1060" oninput="syncLayoutFromSliders()"><span id="urduYVal">1060</span></div>
+        <div class="slider-row"><span>Font Scale</span><input type="range" id="fontScale" min="0.7" max="1.35" step="0.05" value="1" oninput="syncLayoutFromSliders()"><span id="fontScaleVal">1.00x</span></div>
+      </div>
+
+      <button id="genBtn" onclick="fetchData()">1. Ayat & Audio Load Karein</button>
+      <div class="btn-row">
+        <button class="btn-green" id="playBtn" onclick="playSequence()" disabled>▶ Preview</button>
+        <button class="btn-gold" id="renderBtn" onclick="renderReel()" disabled>🎬 Export</button>
+        <button class="btn-muted" onclick="resetLayout()">Reset</button>
+      </div>
+
+      <div class="status" id="status"></div>
+      <div class="results" id="results"></div>
+      <div class="footer-note">#SunKSamajh — a project by :XaviSoft</div>
+    </div>
+
+    <div class="panel stage-panel">
+      <div class="stage-hint">Live 9:16 Stage — Handles drag karke Surah, Arabic aur Urdu ki jagah set karein</div>
+      <div class="stage-actions">
+        <button type="button" class="btn-muted btn-mini" onclick="toggleStageMode('ayah')">Ayah View</button>
+        <button type="button" class="btn-muted btn-mini" onclick="toggleStageMode('outro')">Outro View</button>
+      </div>
+      <div class="stage-frame" id="stageFrame">
+        <canvas id="stageCanvas" width="1080" height="1920"></canvas>
+        <div class="drag-chip" id="chipSurah" data-target="surahY">↕ Surah</div>
+        <div class="drag-chip" id="chipArabic" data-target="arabicY">↕ Arabic</div>
+        <div class="drag-chip" id="chipUrdu" data-target="urduY">↕ Urdu</div>
+      </div>
+      <video id="reelPreview" controls playsinline></video>
+      <div><a id="downloadReel" class="dl-link" download="SunKSamajh_Reel.webm">⬇ Reel Download Karein</a></div>
+    </div>
+  </div>
+
+  <script>
+    const W = 1080, H = 1920;
+    const OUTRO_DURATION = 5.0;
+    const STORAGE_KEY = 'sunksamajh_reel_prefs_v1';
+    const stageCanvas = document.getElementById('stageCanvas');
+    const stageCtx = stageCanvas.getContext('2d');
+
+    let ayahsData = [];
+    let previewIndex = 0;
+    let previewMode = 'ar';
+    let stageView = 'ayah';
+    let bgClips = [];
+    let activeClipIdx = -1;
+    let bgVideoEl = null;
+    let surahImgEl = null;
+
+    const layout = { surahY: 225, arabicY: 620, urduY: 1060, fontScale: 1 };
+
+    const logoImgs = {};
+    function initLogos() {
+      const defs = {
+        tiktok: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#22d3ee"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/></svg>`,
+        facebook: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#3b82f6"><path d="M22 12a10 10 0 1 0-11.56 9.88v-7h-2.4V12h2.4V9.8c0-2.37 1.41-3.68 3.57-3.68 1.03 0 2.11.18 2.11.18v2.33h-1.19c-1.17 0-1.54.73-1.54 1.48V12h2.62l-.42 2.88h-2.2v7A10 10 0 0 0 22 12z"/></svg>`,
+        instagram: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#f472b6"><path d="M7.8 2h8.4C19.4 2 22 4.6 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2zm-.2 2A3.6 3.6 0 0 0 4 7.6v8.8C4 18.39 5.61 20 7.6 20h8.8a3.6 3.6 0 0 0 3.6-3.6V7.6C20 5.61 18.39 4 16.4 4H7.6zm9.65 1.5a1.25 1.25 0 0 1 1.25 1.25A1.25 1.25 0 0 1 17.25 8 1.25 1.25 0 0 1 16 6.75a1.25 1.25 0 0 1 1.25-1.25zM12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5zm0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/></svg>`,
+        youtube: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#ef4444"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>`
+      };
+      for (const [k, svg] of Object.entries(defs)) {
+        const img = new Image();
+        img.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+        img.onload = () => drawStage();
+        logoImgs[k] = img;
+      }
+    }
+
+    function savePrefs() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          pinUrl: document.getElementById('pinUrlInput').value,
+          fatherName: document.getElementById('fatherName').value,
+          watermark: document.getElementById('watermarkText').value,
+          tiktok: document.getElementById('socialTiktok').value,
+          facebook: document.getElementById('socialFacebook').value,
+          instagram: document.getElementById('socialInstagram').value,
+          youtube: document.getElementById('socialYoutube').value
+        }));
+      } catch {}
+    }
+
+    function restorePrefs() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const p = JSON.parse(raw);
+        if (p.pinUrl) document.getElementById('pinUrlInput').value = p.pinUrl;
+        if (p.fatherName) document.getElementById('fatherName').value = p.fatherName;
+        if (p.watermark) document.getElementById('watermarkText').value = p.watermark;
+        if (p.tiktok) document.getElementById('socialTiktok').value = p.tiktok;
+        if (p.facebook) document.getElementById('socialFacebook').value = p.facebook;
+        if (p.instagram) document.getElementById('socialInstagram').value = p.instagram;
+        if (p.youtube) document.getElementById('socialYoutube').value = p.youtube;
+      } catch {}
+    }
+
+    function saveAndDraw() { savePrefs(); drawStage(); }
+    function toggleStageMode(mode) { stageView = mode; drawStage(); }
+    function openPin(q) { window.open(`https://www.pinterest.com/search/videos/?q=${encodeURIComponent(q)}`, '_blank', 'noopener,noreferrer'); }
+
+    function openPastedPin() {
+      const raw = (document.getElementById('pinUrlInput').value || '').trim();
+      if (!raw) { document.getElementById('status').textContent = 'Pehle Pinterest Pin URL paste karein.'; return; }
+      let parsed;
+      try { parsed = new URL(raw); } catch { document.getElementById('status').textContent = 'Valid URL daalein (https://...).'; return; }
+      if (!['http:', 'https:'].includes(parsed.protocol)) return;
+      savePrefs();
+      window.open(parsed.toString(), '_blank', 'noopener,noreferrer');
+      document.getElementById('status').textContent = 'Pinterest tab khul gaya. File download karke drop-zone mein daalein.';
+    }
+
+    function clearPinUrl() { document.getElementById('pinUrlInput').value = ''; savePrefs(); }
+
+    function pad3(n) { return String(n).padStart(3, '0'); }
+    function toArDigits(n) {
+      const m = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
+      return String(n).replace(/\d/g, d => m[d]);
+    }
+    function hexToRgba(hex, alpha) {
+      const c = hex.replace('#', '');
+      const r = parseInt(c.slice(0, 2), 16) || 251;
+      const g = parseInt(c.slice(2, 4), 16) || 191;
+      const b = parseInt(c.slice(4, 6), 16) || 36;
+      return `rgba(${r},${g},${b},${alpha})`;
+    }
+
+    function syncLayoutFromSliders() {
+      layout.surahY = Number(document.getElementById('surahY').value);
+      layout.arabicY = Number(document.getElementById('arabicY').value);
+      layout.urduY = Number(document.getElementById('urduY').value);
+      layout.fontScale = Number(document.getElementById('fontScale').value);
+      updateChipsAndLabels(); drawStage();
+    }
+
+    function resetLayout() {
+      layout.surahY = 225; layout.arabicY = 620; layout.urduY = 1060; layout.fontScale = 1;
+      document.getElementById('surahY').value = 225;
+      document.getElementById('arabicY').value = 620;
+      document.getElementById('urduY').value = 1060;
+      document.getElementById('fontScale').value = 1;
+      updateChipsAndLabels(); drawStage();
+    }
+
+    function updateChipsAndLabels() {
+      document.getElementById('surahYVal').textContent = layout.surahY;
+      document.getElementById('arabicYVal').textContent = layout.arabicY;
+      document.getElementById('urduYVal').textContent = layout.urduY;
+      document.getElementById('fontScaleVal').textContent = `${layout.fontScale.toFixed(2)}x`;
+      const frameH = document.getElementById('stageFrame').clientHeight;
+      document.getElementById('chipSurah').style.top = `${Math.max(6, (layout.surahY / H) * frameH - 36)}px`;
+      document.getElementById('chipArabic').style.top = `${Math.max(6, (layout.arabicY / H) * frameH - 36)}px`;
+      document.getElementById('chipUrdu').style.top = `${Math.max(6, (layout.urduY / H) * frameH - 36)}px`;
+    }
+
+    let activeDrag = null;
+    document.querySelectorAll('.drag-chip').forEach(chip => {
+      chip.addEventListener('pointerdown', e => { activeDrag = chip.dataset.target; chip.setPointerCapture(e.pointerId); });
+      chip.addEventListener('pointermove', e => {
+        if (!activeDrag) return;
+        const rect = document.getElementById('stageFrame').getBoundingClientRect();
+        const relY = Math.min(Math.max(e.clientY - rect.top, 24), rect.height - 24);
+        const canvasY = Math.round((relY / rect.height) * H);
+        layout[activeDrag] = canvasY;
+        const slider = document.getElementById(activeDrag);
+        slider.min = Math.min(Number(slider.min), canvasY);
+        slider.max = Math.max(Number(slider.max), canvasY);
+        slider.value = canvasY;
+        updateChipsAndLabels(); drawStage();
+      });
+      chip.addEventListener('pointerup', () => { activeDrag = null; });
+    });
+
+    async function selectBgClip(idx) {
+      if (idx < 0 || idx >= bgClips.length) return;
+      activeClipIdx = idx;
+      const clip = bgClips[idx];
+      bgVideoEl = document.createElement('video');
+      bgVideoEl.src = clip.url; bgVideoEl.loop = true; bgVideoEl.muted = true; bgVideoEl.playsInline = true;
+      await bgVideoEl.play();
+      renderClipStrip(); requestAnimationFrame(loopStageVideo);
+    }
+
+    function renderClipStrip() {
+      const strip = document.getElementById('clipStrip');
+      strip.innerHTML = '';
+      if (!bgClips.length) return;
+      const gradPill = document.createElement('button');
+      gradPill.type = 'button'; gradPill.className = `clip-pill ${activeClipIdx === -1 ? 'active' : ''}`;
+      gradPill.textContent = 'Gradient BG';
+      gradPill.onclick = () => { activeClipIdx = -1; bgVideoEl = null; renderClipStrip(); drawStage(); };
+      strip.appendChild(gradPill);
+
+      bgClips.forEach((c, i) => {
+        const pill = document.createElement('button');
+        pill.type = 'button'; pill.className = `clip-pill ${i === activeClipIdx ? 'active' : ''}`;
+        pill.textContent = c.name.slice(0, 18);
+        pill.onclick = () => selectBgClip(i);
+        strip.appendChild(pill);
+      });
+    }
+
+    async function ingestBgFiles(fileList) {
+      const files = Array.from(fileList || []).filter(f => f.type.startsWith('video/'));
+      if (!files.length) return;
+      const startIdx = bgClips.length;
+      bgClips.push(...files.map(f => ({ name: f.name, url: URL.createObjectURL(f) })));
+      await selectBgClip(startIdx);
+    }
+
+    document.getElementById('bgVideoInput').addEventListener('change', e => ingestBgFiles(e.target.files));
+    const dropZone = document.getElementById('bgDropZone');
+    ['dragenter', 'dragover'].forEach(ev => dropZone.addEventListener(ev, e => { e.preventDefault(); dropZone.classList.add('dragover'); }));
+    ['dragleave', 'drop'].forEach(ev => dropZone.addEventListener(ev, e => { e.preventDefault(); dropZone.classList.remove('dragover'); }));
+    dropZone.addEventListener('drop', e => ingestBgFiles(e.dataTransfer.files));
+
+    document.getElementById('surahImgInput').addEventListener('change', e => {
+      const f = e.target.files[0]; if (!f) return;
+      surahImgEl = new Image(); surahImgEl.src = URL.createObjectURL(f); surahImgEl.onload = drawStage;
+    });
+
+    function loopStageVideo() { drawStage(); if (bgVideoEl && !bgVideoEl.paused) requestAnimationFrame(loopStageVideo); }
+
+    function wrapLines(ctx, text, maxWidth) {
+      const words = (text || '').split(/\s+/).filter(Boolean);
+      const lines = []; let line = '';
+      for (const w of words) {
+        const test = line ? `${line} ${w}` : w;
+        if (ctx.measureText(test).width > maxWidth && line) { lines.push(line); line = w; } else { line = test; }
+      }
+      if (line) lines.push(line);
+      return lines;
+    }
+
+    function drawMedallion(ctx, x, y, r, digit, glowColor, glowBlur) {
+      ctx.save(); ctx.translate(x, y);
+      if (glowBlur > 0) { ctx.shadowColor = glowColor; ctx.shadowBlur = glowBlur; }
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = 'rgba(251,191,36,0.16)';
+      ctx.beginPath(); ctx.arc(0, 0, r - 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fde68a'; ctx.font = `700 ${Math.round(r * 0.95)}px "Amiri", serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(digit, 0, 4);
+      ctx.restore();
+    }
+
+    function drawBackground(ctx, darkAlpha = 0.62) {
+      if (bgVideoEl && bgVideoEl.readyState >= 2) {
+        const s = Math.max(W / bgVideoEl.videoWidth, H / bgVideoEl.videoHeight);
+        const vw = bgVideoEl.videoWidth * s, vh = bgVideoEl.videoHeight * s;
+        ctx.drawImage(bgVideoEl, (W - vw) / 2, (H - vh) / 2, vw, vh);
+      } else {
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, '#062826'); g.addColorStop(0.55, '#0b172a'); g.addColorStop(1, '#050811');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      }
+      ctx.fillStyle = `rgba(0,0,0,${darkAlpha})`; ctx.fillRect(0, 0, W, H);
+    }
+
+    function renderOutroScene(ctx, elapsed, fadeIn = 1) {
+      const glowColor = document.getElementById('glowColor').value;
+      const fatherName = (document.getElementById('fatherName').value || '').trim();
+      const pulse = 0.78 + 0.22 * Math.sin(elapsed * 4.5);
+
+      drawBackground(ctx, 0.76);
+
+      ctx.save();
+      ctx.globalAlpha = fadeIn;
+
+      ctx.textAlign = 'center';
+      ctx.shadowColor = hexToRgba(glowColor, 0.75);
+      ctx.shadowBlur = 32 * pulse;
+      ctx.fillStyle = '#fde68a';
+      ctx.font = '700 84px "Amiri", serif';
+      ctx.direction = 'rtl';
+      ctx.fillText('صَدَقَ اللَّهُ الْعَظِيمُ', W / 2, 370);
+
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = 'rgba(251,191,36,0.55)';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(250, 445); ctx.lineTo(830, 445); ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 44px "Noto Nastaliq Urdu", serif';
+      ctx.fillText('میرے پیارے والد محترم کے لیے صدقہ جاریہ', W / 2, 570);
+      if (fatherName) {
+        ctx.fillStyle = '#fef08a';
+        ctx.font = '700 46px "Noto Nastaliq Urdu", serif';
+        ctx.fillText(fatherName, W / 2, 665);
+      }
+      ctx.font = '400 38px "Noto Nastaliq Urdu", serif';
+      ctx.fillStyle = '#fde68a';
+      ctx.fillText('شیئر کریں اور آپ بھی اس صدقہ جاریہ میں شریک ہوں', W / 2, fatherName ? 765 : 685);
+
+      ctx.direction = 'ltr';
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '600 31px system-ui, sans-serif';
+      const engLine = fatherName ? `Sadqa-e-Jariya for my beloved father (${fatherName})` : 'Sadqa-e-Jariya for my beloved father';
+      ctx.fillText(engLine, W / 2, fatherName ? 885 : 815);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '500 27px system-ui, sans-serif';
+      ctx.fillText('Share & be a part of this Sadqa-e-Jariya', W / 2, fatherName ? 932 : 862);
+
+      ctx.fillStyle = '#fef08a';
+      ctx.font = '600 30px system-ui, sans-serif';
+      ctx.fillText('Daily Qurani Ayat & Islamic Informative Videos', W / 2, 1085);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '500 25px system-ui, sans-serif';
+      ctx.fillText('Like, Follow or Subscribe our channels:', W / 2, 1135);
+
+      const items = [
+        { key: 'tiktok', label: 'TikTok', handle: document.getElementById('socialTiktok').value.trim() },
+        { key: 'facebook', label: 'Facebook', handle: document.getElementById('socialFacebook').value.trim() },
+        { key: 'instagram', label: 'Instagram', handle: document.getElementById('socialInstagram').value.trim() },
+        { key: 'youtube', label: 'YouTube', handle: document.getElementById('socialYoutube').value.trim() }
+      ].filter(x => x.handle);
+
+      let sy = 1205;
+      for (const it of items) {
+        ctx.fillStyle = 'rgba(15,23,42,0.72)';
+        ctx.strokeStyle = 'rgba(251,191,36,0.28)';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(210, sy - 38, 660, 66, 16); ctx.fill(); ctx.stroke();
+
+        const img = logoImgs[it.key];
+        if (img && img.complete && img.naturalWidth) {
+          ctx.drawImage(img, 245, sy - 25, 42, 42);
+        }
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#fde68a';
+        ctx.font = '600 26px system-ui, sans-serif';
+        ctx.fillText(it.label, 305, sy + 4);
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '700 28px system-ui, sans-serif';
+        ctx.fillText(it.handle, 840, sy + 5);
+
+        sy += 82;
+      }
+
+      ctx.textAlign = 'center';
+      ctx.shadowColor = hexToRgba(glowColor, 0.7);
+      ctx.shadowBlur = 24 * pulse;
+      ctx.fillStyle = '#fde68a';
+      ctx.font = '700 46px system-ui, sans-serif';
+      ctx.fillText('JazakAllah', W / 2, sy + 48);
+
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = 'rgba(226,232,240,0.68)';
+      ctx.font = '500 26px system-ui, sans-serif';
+      ctx.fillText('a project by :XaviSoft', W / 2, H - 95);
+
+      ctx.restore();
+    }
+
+    function renderScene(ctx, item, mode, elapsed, fadeIn = 1) {
+      if (mode === 'outro') { renderOutroScene(ctx, elapsed, fadeIn); return; }
+
+      const glowEnabled = document.getElementById('glowEnabled').checked;
+      const glowColor = document.getElementById('glowColor').value;
+      const watermark = (document.getElementById('watermarkText').value || '').trim();
+      const scale = layout.fontScale;
+      const pulse = 0.78 + 0.22 * Math.sin(elapsed * 5);
+      const isAr = mode === 'ar';
+      const isUr = mode === 'ur';
+
+      drawBackground(ctx, 0.58);
+
+      ctx.save(); ctx.textAlign = 'center';
+      if (surahImgEl && surahImgEl.naturalWidth) {
+        const ratio = Math.min(540 / surahImgEl.naturalWidth, 180 / surahImgEl.naturalHeight);
+        const iw = surahImgEl.naturalWidth * ratio, ih = surahImgEl.naturalHeight * ratio;
+        ctx.shadowColor = hexToRgba(glowColor, 0.55); ctx.shadowBlur = 22;
+        ctx.drawImage(surahImgEl, (W - iw) / 2, layout.surahY - ih / 2, iw, ih);
+      } else {
+        ctx.shadowColor = hexToRgba(glowColor, 0.65); ctx.shadowBlur = 26;
+        ctx.fillStyle = '#fde68a'; ctx.font = `700 ${Math.round(82 * scale)}px "Aref Ruqaa", "Amiri", serif`;
+        ctx.fillText(item.surahAr, W / 2, layout.surahY);
+      }
+      ctx.restore();
+
+      ctx.fillStyle = 'rgba(226,232,240,0.85)'; ctx.font = '600 30px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(item.ref, W / 2, layout.surahY + 68);
+
+      if (watermark) {
+        ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.font = '500 28px system-ui, sans-serif';
+        ctx.fillText(watermark, W / 2, H - 140);
+      }
+      ctx.fillStyle = 'rgba(226,232,240,0.45)'; ctx.font = '500 22px system-ui, sans-serif';
+      ctx.fillText('a project by :XaviSoft', W / 2, H - 95);
+
+      ctx.save();
+      ctx.globalAlpha = fadeIn * (glowEnabled ? (isAr ? 1 : 0.55) : 1);
+      ctx.font = `700 ${Math.round(64 * scale)}px "Amiri", serif`; ctx.fillStyle = '#ffffff'; ctx.direction = 'rtl';
+      if (glowEnabled && isAr) { ctx.shadowColor = glowColor; ctx.shadowBlur = 34 * pulse; }
+      const arLines = wrapLines(ctx, item.arText, W - 160);
+      let y = layout.arabicY;
+      for (const line of arLines) { ctx.fillText(line, W / 2, y); y += Math.round(110 * scale); }
+      drawMedallion(ctx, W / 2, y + 34, Math.round(44 * scale), toArDigits(item.ayah), glowColor, glowEnabled && isAr ? 28 * pulse : 0);
+      ctx.restore();
+
+      ctx.save();
+      ctx.globalAlpha = fadeIn * (glowEnabled ? (isUr ? 1 : 0.42) : 0.85);
+      ctx.font = `400 ${Math.round(44 * scale)}px "Noto Nastaliq Urdu", serif`;
+      ctx.fillStyle = glowEnabled && isUr ? '#fef08a' : '#e2e8f0'; ctx.direction = 'rtl';
+      if (glowEnabled && isUr) { ctx.shadowColor = glowColor; ctx.shadowBlur = 30 * pulse; }
+      const urLines = wrapLines(ctx, item.urText, W - 180);
+      let uy = layout.urduY;
+      for (const line of urLines) { ctx.fillText(line, W / 2, uy); uy += Math.round(92 * scale); }
+      ctx.restore();
+    }
+
+    function drawStage(elapsed = 0) {
+      const sample = ayahsData[previewIndex] || {
+        ayah: 5, surahAr: 'سُورَةُ الشَّرْحِ', ref: 'Ash-Sharh (94:5)',
+        arText: 'فَإِنَّ مَعَ الْعُسْرِ يُسْرًا', urText: 'پس بے شک دشواری کے ساتھ آسانی ہے'
+      };
+      renderScene(stageCtx, sample, stageView === 'outro' ? 'outro' : previewMode, elapsed, 1);
+    }
+
+    async function fetchData() {
+      const surah = parseInt(document.getElementById('surah').value);
+      const fromA = parseInt(document.getElementById('fromAyah').value);
+      const toA = parseInt(document.getElementById('toAyah').value);
+      const status = document.getElementById('status');
+      const results = document.getElementById('results');
+
+      ayahsData = []; results.innerHTML = '';
+      if (isNaN(surah) || isNaN(fromA) || isNaN(toA) || fromA > toA) { status.textContent = 'Sahi Surah aur Ayah numbers daalein.'; return; }
+      status.textContent = 'Load ho raha hai...';
+      const sPad = pad3(surah);
+
+      for (let a = fromA; a <= toA; a++) {
+        const key = `${sPad}${pad3(a)}.mp3`;
+        const arUrl = `https://everyayah.com/data/Yasser_Ad-Dussary_128kbps/${key}`;
+        const urUrl = `https://everyayah.com/data/translations/urdu_shamshad_ali_khan_46kbps/${key}`;
+        let arText = '', urText = '', surahAr = `سورة ${surah}`, ref = `${surah}:${a}`;
+        try {
+          const res = await fetch(`https://api.alquran.cloud/v1/ayah/${surah}:${a}/editions/quran-uthmani,ur.jalandhry`);
+          const json = await res.json();
+          if (json.code === 200) {
+            arText = json.data[0].text; urText = json.data[1].text;
+            surahAr = json.data[0].surah.name; ref = `${json.data[0].surah.englishName} (${surah}:${a})`;
+          }
+        } catch (e) { console.error(e); }
+
+        ayahsData.push({ surah, ayah: a, surahAr, ref, arText, urText, arUrl, urUrl });
+        const card = document.createElement('div');
+        card.className = 'ayah-card'; card.style.cursor = 'pointer';
+        card.innerHTML = `<div class="ayah-title">${ref} (Stage mein dekhne ke liye click karein)</div><div class="arabic-text">${arText}</div><div class="urdu-text">${urText}</div>`;
+        card.onclick = () => { stageView = 'ayah'; previewIndex = a - fromA; drawStage(); };
+        results.appendChild(card);
+      }
+
+      stageView = 'ayah'; previewIndex = 0; drawStage();
+      status.textContent = `${ayahsData.length} ayat ready hain.`;
+      document.getElementById('playBtn').disabled = false;
+      document.getElementById('renderBtn').disabled = false;
+    }
+
+    function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+    function playUrl(url) { return new Promise(resolve => { const a = new Audio(url); a.onended = resolve; a.onerror = resolve; a.play().catch(resolve); }); }
+
+    async function playSequence() {
+      const status = document.getElementById('status');
+      stageView = 'ayah';
+      for (let i = 0; i < ayahsData.length; i++) {
+        previewIndex = i; previewMode = 'ar'; drawStage(performance.now() / 1000);
+        status.textContent = `Preview: ${ayahsData[i].ref} (Arabic)`;
+        await playUrl(ayahsData[i].arUrl); await sleep(350);
+
+        previewMode = 'ur'; drawStage(performance.now() / 1000);
+        status.textContent = `Preview: ${ayahsData[i].ref} (Urdu)`;
+        await playUrl(ayahsData[i].urUrl); await sleep(400);
+      }
+      if (document.getElementById('outroEnabled').checked) {
+        stageView = 'outro';
+        status.textContent = 'Preview: Sadaq Allah-ul-Azeem & Sadqa-e-Jariya Outro';
+        const t = performance.now();
+        while (performance.now() - t < OUTRO_DURATION * 1000) { drawStage(performance.now() / 1000); await sleep(80); }
+        stageView = 'ayah'; drawStage();
+      }
+      status.textContent = 'Preview complete.';
+    }
+
+    async function loadAudioBuffer(ctx, url) {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('Audio fetch failed');
+      return await ctx.decodeAudioData(await res.arrayBuffer());
+    }
+
+    async function renderReel() {
+      const status = document.getElementById('status');
+      const renderBtn = document.getElementById('renderBtn');
+      const outroEnabled = document.getElementById('outroEnabled').checked;
+      renderBtn.disabled = true;
+
+      const outCanvas = document.createElement('canvas'); outCanvas.width = W; outCanvas.height = H;
+      const outCtx = outCanvas.getContext('2d');
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const audioCtx = new AudioCtx();
+      const dest = audioCtx.createMediaStreamDestination();
+
+      const segments = []; let cursor = 0;
+      try {
+        for (const item of ayahsData) {
+          status.textContent = `Audio load: ${item.ref}...`;
+          const arBuf = await loadAudioBuffer(audioCtx, item.arUrl);
+          segments.push({ item, mode: 'ar', start: cursor, duration: arBuf.duration, buffer: arBuf });
+          cursor += arBuf.duration + 0.4;
+          const urBuf = await loadAudioBuffer(audioCtx, item.urUrl);
+          segments.push({ item, mode: 'ur', start: cursor, duration: urBuf.duration, buffer: urBuf });
+          cursor += urBuf.duration + 0.5;
+        }
+      } catch (e) {
+        status.textContent = 'Browser CORS error: Live Server par khol kar try karein.';
+        renderBtn.disabled = false; return;
+      }
+
+      if (outroEnabled) { segments.push({ item: ayahsData[0], mode: 'outro', start: cursor, duration: OUTRO_DURATION, buffer: null }); cursor += OUTRO_DURATION; }
+
+      const stream = outCanvas.captureStream(30);
+      dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+      const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus') ? 'video/webm;codecs=vp9,opus' : 'video/webm';
+      const recorder = new MediaRecorder(stream, { mimeType });
+      const chunks = [];
+      recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+      const done = new Promise(r => { recorder.onstop = r; });
+      recorder.start();
+
+      for (const seg of segments) {
+        if (!seg.buffer) continue;
+        const src = audioCtx.createBufferSource(); src.buffer = seg.buffer; src.connect(dest); src.start();
+      }
+
+      const t0 = performance.now();
+      function frame(now) {
+        const elapsed = (now - t0) / 1000;
+        if (elapsed >= cursor) { recorder.stop(); return; }
+        const active = segments.find(s => elapsed >= s.start && elapsed <= s.start + s.duration + 0.35) || segments[segments.length - 1];
+        const fadeIn = Math.min(1, Math.max(0, elapsed - active.start) / 0.45);
+        renderScene(outCtx, active.item, active.mode, elapsed, fadeIn);
+        stageCtx.drawImage(outCanvas, 0, 0);
+        status.textContent = `Exporting... ${Math.min(100, Math.round((elapsed / cursor) * 100))}%`;
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+      await done;
+
+      const blob = new Blob(chunks, { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const vid = document.getElementById('reelPreview'); const dl = document.getElementById('downloadReel');
+      vid.src = url; vid.style.display = 'inline-block'; dl.href = url; dl.style.display = 'inline-block';
+      status.textContent = 'Reel export complete!'; renderBtn.disabled = false;
+    }
+
+    initLogos();
+    restorePrefs();
+    updateChipsAndLabels();
+    drawStage();
+  </script>
+</body>
+</html>
