@@ -311,8 +311,8 @@
         <div class="outro-title">Outro Settings — Walid Ka Naam & Social Accounts</div>
         <div class="grid-2">
           <div>
-            <label>Walid Ka Naam (Urdu / English)</label>
-            <input type="text" id="fatherName" value="Haji Muhammad Younus" placeholder="e.g. Haji Muhammad Younus" oninput="saveAndDraw()">
+            <label>Walid Ka Naam (Urdu)</label>
+            <input type="text" id="fatherName" value="حاجی محمد یونس" placeholder="مثلاً حاجی محمد یونس" oninput="saveAndDraw()">
           </div>
           <div>
             <label>Watermark</label>
@@ -420,6 +420,7 @@
     const GAP_AR_UR = 0.4;
     const GAP_NEXT_AYAH = 0.5;
     const STORAGE_KEY = 'sunksamajh_reel_prefs_v8';
+    const DEFAULT_FATHER_NAME = 'حاجی محمد یونس';
     const stageCanvas = document.getElementById('stageCanvas');
     const stageCtx = stageCanvas.getContext('2d');
 
@@ -700,7 +701,11 @@
         if (!raw) return;
         const p = JSON.parse(raw);
         if (p.pinUrl) document.getElementById('pinUrlInput').value = p.pinUrl;
-        if (p.fatherName && p.fatherName.trim()) document.getElementById('fatherName').value = p.fatherName;
+        if (p.fatherName && p.fatherName.trim()) {
+          document.getElementById('fatherName').value = p.fatherName.trim() === 'Haji Muhammad Younus'
+            ? DEFAULT_FATHER_NAME
+            : p.fatherName;
+        }
         if (p.watermark) document.getElementById('watermarkText').value = p.watermark;
         if (p.tiktok) document.getElementById('socialTiktok').value = p.tiktok;
         if (p.facebook) document.getElementById('socialFacebook').value = p.facebook;
@@ -1138,13 +1143,13 @@
         ctx.fillText(fatherName, W / 2, 665);
       }
       ctx.font = '400 38px "Noto Nastaliq Urdu", serif'; ctx.fillStyle = '#fde68a';
-      ctx.fillText('شیئر کریں اور آپ بھی اس صدقہ جاریہ میں شریک ہوں', W / 2, fatherName ? 765 : 685);
+      ctx.fillText('شیئر کریں اور آپ بھی ثواب میں شریک ہوں', W / 2, fatherName ? 765 : 685);
 
       ctx.direction = 'ltr'; ctx.fillStyle = '#e2e8f0'; ctx.font = '600 31px system-ui, sans-serif';
-      const engLine = fatherName ? `Sadqa-e-Jariya for my beloved father (${fatherName})` : 'Sadqa-e-Jariya for my beloved father';
+      const engLine = fatherName ? `In loving memory of ${fatherName}` : 'In loving memory of my beloved father';
       ctx.fillText(engLine, W / 2, fatherName ? 885 : 815);
       ctx.fillStyle = '#94a3b8'; ctx.font = '500 27px system-ui, sans-serif';
-      ctx.fillText('Share & be a part of this Sadqa-e-Jariya', W / 2, fatherName ? 932 : 862);
+      ctx.fillText('Share to spread the reward', W / 2, fatherName ? 932 : 862);
 
       ctx.fillStyle = '#fef08a'; ctx.font = '600 30px system-ui, sans-serif';
       ctx.fillText('Daily Qurani Ayat & Islamic Informative Videos', W / 2, 1085);
@@ -1523,7 +1528,6 @@
     }
 
     function estimatePresetBytes(preset, durationSec) {
-      // Total bits = (videoBitrate + audioBitrate) * durationSec; add ~4% container/keyframe overhead
       const totalBits = (preset.videoBitsPerSecond + preset.audioBitsPerSecond) * Math.max(1, durationSec);
       return (totalBits / 8) * 1.04;
     }
@@ -1611,7 +1615,6 @@
       const outH = preset.height || H;
       const outFps = preset.fps || 30;
 
-      // Master 1080x1920 canvas preserves exact layout coordinates & crisp typography
       const masterCanvas = document.createElement('canvas'); masterCanvas.width = W; masterCanvas.height = H;
       const masterCtx = masterCanvas.getContext('2d');
 
@@ -1650,7 +1653,6 @@
         cursor += OUTRO_DURATION;
       }
 
-      // Prepare background video elements
       const exportVideos = [];
       for (const clip of (activeClipIdx === -1 ? [] : bgClips)) {
         const v = document.createElement('video');
@@ -1698,18 +1700,17 @@
         ctx.restore();
       }
 
-      // Check if WebCodecs H.264 + AAC + Mp4Muxer is available (produces 100% mobile-compliant MP4!)
       const hasMp4Muxer = typeof Mp4Muxer !== 'undefined' && typeof VideoEncoder !== 'undefined' && typeof AudioEncoder !== 'undefined';
       let canUseWebCodecsMp4 = false;
-      let selectedAvcCodec = 'avc1.4d002a'; // H.264 Main Profile Level 4.2 (supports 1080x1920 @ 60fps on all phones)
+      let selectedAvcCodec = 'avc1.4d002a';
 
       if (hasMp4Muxer) {
         const avcCandidates = [
-          'avc1.4d002a', // Main L4.2 (1080p60)
-          'avc1.64002a', // High L4.2 (1080p60)
-          'avc1.4d0028', // Main L4.0 (1080p30)
-          'avc1.42E028', // Constrained Baseline L4.0 (Universal Android/iOS)
-          'avc1.42001f'  // Baseline L3.1
+          'avc1.4d002a',
+          'avc1.64002a',
+          'avc1.4d0028',
+          'avc1.42E028',
+          'avc1.42001f'
         ];
         for (const c of avcCandidates) {
           try {
@@ -1770,7 +1771,6 @@
             src.start(seg.start);
           }
 
-          // Also mix BG video audio if BG volume > 0
           if (audioMix.bg > 0.001 && activeClipIdx !== -1 && bgClips.length > 0) {
             for (const clip of bgClips) {
               try {
@@ -1843,7 +1843,6 @@
             bitrate: preset.audioBitsPerSecond
           });
 
-          // Encode all AAC audio chunks cleanly (1024 samples per frame)
           const ch0 = renderedAudio.getChannelData(0);
           const ch1 = renderedAudio.numberOfChannels > 1 ? renderedAudio.getChannelData(1) : ch0;
           const chunkFrames = 1024;
@@ -1868,16 +1867,14 @@
           await audioEncoder.flush();
           audioEncoder.close();
 
-          // Encode exact Constant Frame Rate (CFR) H.264 video frames
           const totalFrames = Math.ceil(cursor * outFps);
           const frameDurUs = Math.round(1_000_000 / outFps);
-          const keyInterval = outFps * 2; // Keyframe every 2 seconds (TikTok/YouTube strict requirement)
+          const keyInterval = outFps * 2;
 
           for (let f = 0; f < totalFrames; f++) {
             if (encoderError) throw encoderError;
             const elapsed = f / outFps;
 
-            // Seek active BG video(s) to exact elapsed position for smooth, stutter-free playback
             if (exportVideos.length > 0) {
               const { idx, nextIdx, posInSlot, slotDur } = resolveClipAtTime(elapsed, activeClipConfigs);
               await seekVideoToTime(exportVideos[idx], posInSlot);
@@ -1916,7 +1913,6 @@
               await new Promise(r => setTimeout(r, 0));
             }
 
-            // Backpressure guard so memory stays low even on long 3+ min reels
             while (videoEncoder.encodeQueueSize > 12) {
               await new Promise(r => setTimeout(r, 5));
             }
@@ -1945,7 +1941,6 @@
         }
       }
 
-      // Fallback Engine: Native MediaRecorder (prefers MP4 H.264 if browser supports it, else WebM)
       const fallbackAudioCtx = new AudioCtx();
       const dest = fallbackAudioCtx.createMediaStreamDestination();
 
@@ -2067,7 +2062,6 @@
       renderBtn.disabled = false;
     }
 
-    // 1-Click PWA Install Button + Service Worker
     let deferredInstallPrompt = null;
     const installBtn = document.getElementById('installAppBtn');
     const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
