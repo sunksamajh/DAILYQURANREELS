@@ -56,10 +56,21 @@
       font-size: 13px;
     }
     .duration-banner strong { color: #fde68a; }
+    .dup-warning {
+      display: none;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid #f59e0b;
+      color: #fde68a;
+      border-radius: 10px;
+      padding: 9px 12px;
+      margin-bottom: 12px;
+      font-size: 12px;
+    }
+    .dup-warning.show { display: block; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
     label { font-size: 12px; color: #cbd5e1; display: block; margin-bottom: 4px; }
-    input[type="number"], input[type="file"], input[type="range"], input[type="text"] {
+    input[type="number"], input[type="file"], input[type="range"], input[type="text"], input[type="password"] {
       width: 100%;
       padding: 8px;
       border-radius: 8px;
@@ -219,6 +230,51 @@
     .preset-size small { display: block; font-size: 10px; font-weight: 500; color: #94a3b8; }
     .modal-actions { display: grid; grid-template-columns: 1fr 1.5fr; gap: 10px; }
 
+    /* Generated Reels Record + Online Sync */
+    .history-box {
+      margin-top: 16px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .history-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .history-title { font-size: 14px; font-weight: 700; color: #38bdf8; }
+    .history-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .cloud-box {
+      background: #1e293b;
+      border: 1px dashed #475569;
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+    .cloud-status { font-size: 11px; color: #94a3b8; margin-top: 6px; }
+    .history-search { margin-bottom: 10px; }
+    .history-item {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      font-size: 12px;
+    }
+    .history-item:last-child { margin-bottom: 0; }
+    .history-main { font-weight: 700; color: #fde68a; }
+    .history-meta { color: #94a3b8; font-size: 11px; margin-top: 3px; }
+    .history-btns { display: flex; gap: 6px; }
+
     .results { margin-top: 18px; }
     .ayah-card { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 12px; margin-bottom: 10px; }
     .ayah-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
@@ -247,10 +303,12 @@
         <div id="clipsNeededText" style="color:#34d399;font-size:12px;">BG Videos: 0 loaded (0:00)</div>
       </div>
 
+      <div class="dup-warning" id="dupWarning"></div>
+
       <div class="grid-3">
-        <div><label id="surahLabel">Surah (1-114)</label><input type="number" id="surah" value="94" min="1" max="114" onchange="syncSurahMeta()" oninput="syncSurahMeta()"></div>
-        <div><label>From Ayah</label><input type="number" id="fromAyah" value="5" min="1"></div>
-        <div><label id="toAyahLabel">To Ayah</label><input type="number" id="toAyah" value="6" min="1"></div>
+        <div><label id="surahLabel">Surah (1-114)</label><input type="number" id="surah" value="94" min="1" max="114" onchange="syncSurahMeta(); checkDuplicateRange();" oninput="syncSurahMeta(); checkDuplicateRange();"></div>
+        <div><label>From Ayah</label><input type="number" id="fromAyah" value="5" min="1" onchange="checkDuplicateRange()" oninput="checkDuplicateRange()"></div>
+        <div><label id="toAyahLabel">To Ayah</label><input type="number" id="toAyah" value="6" min="1" onchange="checkDuplicateRange()" oninput="checkDuplicateRange()"></div>
       </div>
 
       <div class="grid-2">
@@ -351,7 +409,7 @@
 
       <div class="controls-bar">
         <div class="controls-left">
-          <label><input type="checkbox" id="withoutTranslation" onchange="onTranslationModeChange()"> Without Translation (Sirf Tilawat)</label>
+          <label><input type="checkbox" id="withoutTranslation" onchange="onTranslationModeChange(); checkDuplicateRange();"> Without Translation (Sirf Tilawat)</label>
           <label><input type="checkbox" id="glowEnabled" checked onchange="drawStage()"> Audio-Synced Glow</label>
           <label><input type="checkbox" id="outroEnabled" checked onchange="updateTotalDurationBanner(); drawStage()"> Auto Sadqa-e-Jariya Outro</label>
           <label><input type="checkbox" id="urduClarityEq" checked onchange="savePrefs()"> Urdu Clarity EQ</label>
@@ -379,6 +437,40 @@
       </div>
 
       <div class="status" id="status"></div>
+
+      <div class="history-box">
+        <div class="history-head">
+          <div class="history-title" id="historyTitle">Generated Reels Record (0)</div>
+          <div class="history-actions">
+            <button type="button" class="btn-muted btn-mini" onclick="pullCloudHistory()">☁ Pull Cloud</button>
+            <button type="button" class="btn-muted btn-mini" onclick="pushCloudHistory()">☁ Push Cloud</button>
+            <button type="button" class="btn-muted btn-mini" onclick="exportHistoryJson()">Backup JSON</button>
+            <button type="button" class="btn-muted btn-mini" onclick="document.getElementById('importHistoryFile').click()">Restore JSON</button>
+            <input type="file" id="importHistoryFile" accept=".json,application/json" style="display:none" onchange="importHistoryJson(this.files[0])">
+            <button type="button" class="btn-muted btn-mini" onclick="clearReelHistory()">Clear All</button>
+          </div>
+        </div>
+
+        <div class="cloud-box">
+          <div class="grid-2" style="margin-bottom:0;">
+            <div>
+              <label>JSONBin Bin ID (Online Sync)</label>
+              <input type="text" id="cloudBinId" placeholder="e.g. 6766..." oninput="saveCloudConfig()">
+            </div>
+            <div>
+              <label>JSONBin X-Master-Key</label>
+              <input type="password" id="cloudApiKey" placeholder="$2a$10$..." oninput="saveCloudConfig()">
+            </div>
+          </div>
+          <div class="cloud-status" id="cloudStatus">Local mode active (2 seeded reels included). JSONBin keys daal kar online sync karein.</div>
+        </div>
+
+        <div class="history-search">
+          <input type="text" id="historySearch" placeholder="Surah, ayah ya date se record search karein..." oninput="renderReelHistory()">
+        </div>
+        <div id="historyList"></div>
+      </div>
+
       <div class="results" id="results"></div>
       <div class="footer-note">#SunKSamajh — a project by :XaviSoft</div>
     </div>
@@ -422,11 +514,43 @@
     const GAP_AR_UR = 0.4;
     const GAP_NEXT_AYAH = 0.5;
     const STORAGE_KEY = 'sunksamajh_reel_prefs_v8';
+    const HISTORY_KEY = 'sunksamajh_generated_reels_v1';
+    const CLOUD_CFG_KEY = 'sunksamajh_cloud_sync_v1';
     const DEFAULT_FATHER_NAME = 'حاجی محمد یونس';
+    const SEEDED_REELS = [
+      {
+        id: 'seed_fatiha_1_7',
+        surah: 1,
+        surahName: 'Al-Fatiha',
+        fromAyah: 1,
+        toAyah: 7,
+        withoutTranslation: false,
+        presetLabel: 'Previous Record',
+        durationText: '--:--',
+        sizeText: 'Completed',
+        filename: 'Surah_Fatiha_1_7_Urdu.mp4',
+        createdAt: 'Already Completed'
+      },
+      {
+        id: 'seed_baqarah_1_10',
+        surah: 2,
+        surahName: 'Al-Baqarah',
+        fromAyah: 1,
+        toAyah: 10,
+        withoutTranslation: false,
+        presetLabel: 'Previous Record',
+        durationText: '--:--',
+        sizeText: 'Completed',
+        filename: 'Surah_Baqarah_1_10_Urdu.mp4',
+        createdAt: 'Already Completed'
+      }
+    ];
     const stageCanvas = document.getElementById('stageCanvas');
     const stageCtx = stageCanvas.getContext('2d');
 
     let ayahsData = [];
+    let reelHistory = [];
+    let cloudConfig = { binId: '', apiKey: '' };
     let previewIndex = 0;
     let previewMode = 'ar';
     let stageView = 'ayah';
@@ -447,6 +571,239 @@
     const layout = { surahY: 225, refY: 415, arabicY: 620, urduY: 1060, fontScale: 1, surahScale: 1 };
     const audioMix = { quran: 1.0, urdu: 1.2, bg: 0.0 };
     const audioSpeed = { quran: 1.0, urdu: 1.0 };
+
+    function setCloudStatus(msg, isError = false) {
+      const el = document.getElementById('cloudStatus');
+      if (!el) return;
+      el.textContent = msg;
+      el.style.color = isError ? '#f87171' : '#34d399';
+    }
+
+    function loadCloudConfig() {
+      try {
+        const raw = localStorage.getItem(CLOUD_CFG_KEY);
+        if (raw) cloudConfig = JSON.parse(raw);
+      } catch {}
+      document.getElementById('cloudBinId').value = cloudConfig.binId || '';
+      document.getElementById('cloudApiKey').value = cloudConfig.apiKey || '';
+    }
+
+    function saveCloudConfig() {
+      cloudConfig = {
+        binId: (document.getElementById('cloudBinId').value || '').trim(),
+        apiKey: (document.getElementById('cloudApiKey').value || '').trim()
+      };
+      try { localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cloudConfig)); } catch {}
+    }
+
+    function mergeHistoryLists(existing, incoming) {
+      const map = new Map();
+      for (const item of [...incoming, ...existing]) {
+        if (!item) continue;
+        const key = item.id || `${item.surah}_${item.fromAyah}_${item.toAyah}_${item.withoutTranslation}_${item.createdAt}`;
+        if (!map.has(key)) map.set(key, item);
+      }
+      return Array.from(map.values()).slice(0, 300);
+    }
+
+    async function pullCloudHistory(silent = false) {
+      saveCloudConfig();
+      if (!cloudConfig.binId || !cloudConfig.apiKey) {
+        if (!silent) setCloudStatus('Pehle Bin ID aur X-Master-Key daalein.', true);
+        return;
+      }
+      try {
+        const res = await fetch(`https://api.jsonbin.io/v3/b/${encodeURIComponent(cloudConfig.binId)}/latest`, {
+          headers: { 'X-Master-Key': cloudConfig.apiKey }
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const remoteList = Array.isArray(data.record)
+          ? data.record
+          : (Array.isArray(data.record?.reels) ? data.record.reels : []);
+        reelHistory = mergeHistoryLists(reelHistory, remoteList);
+        saveReelHistory();
+        renderReelHistory();
+        checkDuplicateRange();
+        setCloudStatus(`Cloud synced: ${reelHistory.length} records available.`);
+      } catch (err) {
+        if (!silent) setCloudStatus(`Cloud pull failed: ${err.message}`, true);
+      }
+    }
+
+    async function pushCloudHistory(silent = false) {
+      saveCloudConfig();
+      if (!cloudConfig.binId || !cloudConfig.apiKey) {
+        if (!silent) setCloudStatus('Local save hua. Online sync ke liye Bin ID & Key daalein.', true);
+        return;
+      }
+      try {
+        const res = await fetch(`https://api.jsonbin.io/v3/b/${encodeURIComponent(cloudConfig.binId)}`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Master-Key': cloudConfig.apiKey
+          },
+          body: JSON.stringify(reelHistory)
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        setCloudStatus(`Cloud updated (${reelHistory.length} records) • ${new Date().toLocaleTimeString()}`);
+      } catch (err) {
+        if (!silent) setCloudStatus(`Cloud push failed: ${err.message}`, true);
+      }
+    }
+
+    function loadReelHistory() {
+      loadCloudConfig();
+      try {
+        const raw = localStorage.getItem(HISTORY_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        reelHistory = mergeHistoryLists(Array.isArray(parsed) ? parsed : [], SEEDED_REELS);
+      } catch {
+        reelHistory = [...SEEDED_REELS];
+      }
+      saveReelHistory();
+      renderReelHistory();
+      checkDuplicateRange();
+      if (cloudConfig.binId && cloudConfig.apiKey) {
+        pullCloudHistory(true);
+      }
+    }
+
+    function saveReelHistory() {
+      try {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(reelHistory));
+      } catch {}
+    }
+
+    function recordGeneratedReel(entry) {
+      reelHistory = mergeHistoryLists([entry], reelHistory);
+      saveReelHistory();
+      renderReelHistory();
+      checkDuplicateRange();
+      pushCloudHistory(true);
+    }
+
+    function findDuplicateReels(surah, fromAyah, toAyah, withoutTranslation) {
+      return reelHistory.filter(rec =>
+        Number(rec.surah) === Number(surah) &&
+        Number(rec.fromAyah) === Number(fromAyah) &&
+        Number(rec.toAyah) === Number(toAyah) &&
+        Boolean(rec.withoutTranslation) === Boolean(withoutTranslation)
+      );
+    }
+
+    function checkDuplicateRange() {
+      const box = document.getElementById('dupWarning');
+      if (!box) return;
+      const surah = parseInt(document.getElementById('surah').value, 10);
+      const fromA = parseInt(document.getElementById('fromAyah').value, 10);
+      const toA = parseInt(document.getElementById('toAyah').value, 10);
+      const noTr = isWithoutTranslation();
+
+      if (isNaN(surah) || isNaN(fromA) || isNaN(toA)) {
+        box.classList.remove('show');
+        return;
+      }
+
+      const matches = findDuplicateReels(surah, fromA, toA, noTr);
+      if (matches.length) {
+        const latest = matches[0];
+        box.innerHTML = `⚠️ <strong>Duplicate Alert:</strong> Surah ${surah} (${fromA}-${toA}) ki reel pehle <strong>${matches.length}</strong> baar ban chuki hai (aakhri baar: ${latest.createdAt} • ${latest.presetLabel}).`;
+        box.classList.add('show');
+      } else {
+        box.classList.remove('show');
+      }
+    }
+
+    function applyHistoryRange(id) {
+      const rec = reelHistory.find(r => r.id === id);
+      if (!rec) return;
+      document.getElementById('surah').value = rec.surah;
+      document.getElementById('fromAyah').value = rec.fromAyah;
+      document.getElementById('toAyah').value = rec.toAyah;
+      document.getElementById('withoutTranslation').checked = Boolean(rec.withoutTranslation);
+      onTranslationModeChange();
+      syncSurahMeta();
+      checkDuplicateRange();
+      document.getElementById('status').textContent = `Record loaded: Surah ${rec.surah} (${rec.fromAyah}-${rec.toAyah})`;
+    }
+
+    function deleteHistoryItem(id) {
+      reelHistory = reelHistory.filter(r => r.id !== id);
+      saveReelHistory();
+      renderReelHistory();
+      checkDuplicateRange();
+      pushCloudHistory(true);
+    }
+
+    function clearReelHistory() {
+      if (!reelHistory.length) return;
+      reelHistory = [];
+      saveReelHistory();
+      renderReelHistory();
+      checkDuplicateRange();
+      pushCloudHistory(true);
+    }
+
+    function exportHistoryJson() {
+      const blob = new Blob([JSON.stringify(reelHistory, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `SunKSamajh_Reels_Record_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    async function importHistoryJson(file) {
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        if (!Array.isArray(parsed)) throw new Error('Invalid JSON array');
+        reelHistory = mergeHistoryLists(reelHistory, parsed);
+        saveReelHistory();
+        renderReelHistory();
+        checkDuplicateRange();
+        setCloudStatus(`Imported ${parsed.length} records.`);
+        pushCloudHistory(true);
+      } catch (err) {
+        setCloudStatus(`JSON restore failed: ${err.message}`, true);
+      }
+      document.getElementById('importHistoryFile').value = '';
+    }
+
+    function renderReelHistory() {
+      const list = document.getElementById('historyList');
+      const title = document.getElementById('historyTitle');
+      const q = (document.getElementById('historySearch')?.value || '').trim().toLowerCase();
+
+      const filtered = reelHistory.filter(r => {
+        if (!q) return true;
+        return [r.surahName, r.surah, r.fromAyah, r.toAyah, r.presetLabel, r.createdAt]
+          .some(v => String(v || '').toLowerCase().includes(q));
+      });
+
+      title.textContent = `Generated Reels Record (${reelHistory.length})`;
+      if (!filtered.length) {
+        list.innerHTML = `<div class="history-meta">${reelHistory.length ? 'Search se koi record nahi mila.' : 'Abhi tak koi reel export record nahi hui.'}</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(r => `
+        <div class="history-item">
+          <div>
+            <div class="history-main">Surah ${r.surah}${r.surahName ? ` (${r.surahName})` : ''} • Ayah ${r.fromAyah}–${r.toAyah}</div>
+            <div class="history-meta">${r.withoutTranslation ? 'Sirf Tilawat' : 'Tilawat + Tarjuma'} • ${r.presetLabel} • ${r.durationText} • ${r.sizeText} • ${r.createdAt}</div>
+          </div>
+          <div class="history-btns">
+            <button type="button" class="btn-muted btn-mini" onclick="applyHistoryRange('${r.id}')">Load</button>
+            <button type="button" class="btn-muted btn-mini" onclick="deleteHistoryItem('${r.id}')">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
 
     function setPreviewButtonState(playing) {
       const btn = document.getElementById('playBtn');
@@ -1385,6 +1742,7 @@
 
       renderAyahCards();
       updateTotalDurationBanner();
+      checkDuplicateRange();
       stageView = 'ayah'; previewIndex = 0; drawStage();
       status.textContent = `${ayahsData.length} ayat ready hain.`;
       document.getElementById('playBtn').disabled = false;
@@ -1637,7 +1995,6 @@
     }
 
     function estimatePresetBytes(preset, durationSec) {
-      // Realistic VBR factor (~0.55) for static/text-heavy reels vs max CBR cap
       const vbrFactor = 0.55;
       const videoBits = preset.videoBitsPerSecond * vbrFactor * Math.max(1, durationSec);
       const audioBits = preset.audioBitsPerSecond * Math.max(1, durationSec);
@@ -1715,7 +2072,7 @@
       });
     }
 
-    function presentExportBlob(blob, filename, summaryText) {
+    function presentExportBlob(blob, filename, summaryText, preset, durationSec) {
       const status = document.getElementById('status');
       const vid = document.getElementById('reelPreview');
       const dl = document.getElementById('downloadReel');
@@ -1735,6 +2092,24 @@
       dl.textContent = `⬇ Reel Download Karein (${formatFileSize(blob.size)})`;
       dl.style.display = 'inline-block';
       status.textContent = `${summaryText} • Actual Size: ${formatFileSize(blob.size)}`;
+
+      const surah = parseInt(document.getElementById('surah').value, 10);
+      const fromAyah = parseInt(document.getElementById('fromAyah').value, 10);
+      const toAyah = parseInt(document.getElementById('toAyah').value, 10);
+      const surahName = surahMetaCache[surah]?.name || (ayahsData[0]?.ref || '').split(' (')[0] || '';
+      recordGeneratedReel({
+        id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        surah,
+        surahName,
+        fromAyah,
+        toAyah,
+        withoutTranslation: isWithoutTranslation(),
+        presetLabel: `${preset.badge} (${preset.fps}fps)`,
+        durationText: formatTime(durationSec),
+        sizeText: formatFileSize(blob.size),
+        filename,
+        createdAt: new Date().toLocaleString()
+      });
       return true;
     }
 
@@ -2064,10 +2439,13 @@
 
           const mp4Buffer = muxer.target.buffer;
           const blob = new Blob([mp4Buffer], { type: 'video/mp4' });
+          const filename = `SunKSamajh_Reel_${preset.width}x${preset.height}_${outFps}fps.mp4`;
           presentExportBlob(
             blob,
-            `SunKSamajh_Reel_${preset.width}x${preset.height}_${outFps}fps.mp4`,
-            `MP4 Export Complete! (${preset.title} • TikTok/YT/Mobile Ready)`
+            filename,
+            `MP4 Export Complete! (${preset.title} • TikTok/YT/Mobile Ready)`,
+            preset,
+            cursor
           );
           renderBtn.disabled = false;
           return;
@@ -2189,10 +2567,13 @@
       const ext = isMp4Fallback ? 'mp4' : 'webm';
       const blob = new Blob(chunks, { type: mimeType });
       const note = fallbackReason ? ` (fallback: ${fallbackReason})` : '';
+      const filename = `SunKSamajh_Reel_${preset.width}x${preset.height}_${outFps}fps.${ext}`;
       presentExportBlob(
         blob,
-        `SunKSamajh_Reel_${preset.width}x${preset.height}_${outFps}fps.${ext}`,
-        `Export complete! (${preset.title}${note})`
+        filename,
+        `Export complete! (${preset.title}${note})`,
+        preset,
+        cursor
       );
       renderBtn.disabled = false;
     }
@@ -2234,6 +2615,7 @@
 
     initLogos();
     restorePrefs();
+    loadReelHistory();
     syncSurahMeta();
     updateChipsAndLabels();
     updateTotalDurationBanner();
