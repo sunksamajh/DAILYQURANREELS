@@ -154,6 +154,8 @@
     .btn-row { display: grid; grid-template-columns: 1fr 1fr 0.7fr; gap: 8px; margin-top: 8px; }
     .btn-green { background: #10b981; }
     .btn-green:hover { background: #059669; }
+    .btn-stop { background: #dc2626; }
+    .btn-stop:hover { background: #b91c1c; }
     .btn-gold { background: #d97706; }
     .btn-gold:hover { background: #b45309; }
     .btn-muted { background: #334155; }
@@ -371,9 +373,9 @@
 
       <button id="genBtn" onclick="fetchData()">1. Ayat & Audio Load Karein</button>
       <div class="btn-row">
-        <button class="btn-green" id="playBtn" onclick="playSequence()" disabled>▶ Preview</button>
-        <button class="btn-gold" id="renderBtn" onclick="openExportModal()" disabled>🎬 Export</button>
-        <button class="btn-muted" onclick="resetLayout()">Reset</button>
+        <button type="button" class="btn-green" id="playBtn" onclick="togglePreview()" disabled>▶ Preview</button>
+        <button type="button" class="btn-gold" id="renderBtn" onclick="openExportModal()" disabled>🎬 Export</button>
+        <button type="button" class="btn-muted" onclick="resetLayout()">Reset</button>
       </div>
 
       <div class="status" id="status"></div>
@@ -395,7 +397,7 @@
         <div class="drag-chip" id="chipUrdu" data-target="urduY">↕ Urdu</div>
       </div>
       <video id="reelPreview" controls playsinline></video>
-      <div><a id="downloadReel" class="dl-link" download="SunKSamajh_Reel.webm">⬇ Reel Download Karein</a></div>
+      <div><a id="downloadReel" class="dl-link" download="SunKSamajh_Reel.mp4">⬇ Reel Download Karein</a></div>
     </div>
   </div>
 
@@ -435,12 +437,74 @@
     let tintedSurahCanvas = null;
     let tintedSurahColor = '';
     let activePreviewAudio = null;
+    let previewSessionId = 0;
+    let isPreviewPlaying = false;
+    let previewSleepTimer = null;
+    let previewSleepResolve = null;
     let surahMetaCache = {};
     let surahMetaTimer = null;
 
     const layout = { surahY: 225, refY: 415, arabicY: 620, urduY: 1060, fontScale: 1, surahScale: 1 };
     const audioMix = { quran: 1.0, urdu: 1.2, bg: 0.0 };
     const audioSpeed = { quran: 1.0, urdu: 1.0 };
+
+    function setPreviewButtonState(playing) {
+      const btn = document.getElementById('playBtn');
+      if (!btn) return;
+      isPreviewPlaying = playing;
+      if (playing) {
+        btn.textContent = '⏹ Stop';
+        btn.classList.remove('btn-green');
+        btn.classList.add('btn-stop');
+      } else {
+        btn.textContent = '▶ Preview';
+        btn.classList.remove('btn-stop');
+        btn.classList.add('btn-green');
+      }
+    }
+
+    function stopPreview(statusMessage = 'Preview stopped.') {
+      previewSessionId += 1;
+
+      if (previewSleepTimer) {
+        clearTimeout(previewSleepTimer);
+        previewSleepTimer = null;
+      }
+      if (previewSleepResolve) {
+        const resolveFn = previewSleepResolve;
+        previewSleepResolve = null;
+        resolveFn();
+      }
+
+      if (activePreviewAudio) {
+        const aud = activePreviewAudio;
+        activePreviewAudio = null;
+        aud.onended = null;
+        aud.onerror = null;
+        try {
+          aud.pause();
+          aud.currentTime = 0;
+          aud.removeAttribute('src');
+          aud.load();
+        } catch {}
+      }
+
+      setPreviewButtonState(false);
+      stageView = 'ayah';
+      drawStage();
+      if (statusMessage) {
+        document.getElementById('status').textContent = statusMessage;
+      }
+    }
+
+    function togglePreview() {
+      if (!ayahsData.length) return;
+      if (isPreviewPlaying) {
+        stopPreview('Preview stopped.');
+      } else {
+        playSequence();
+      }
+    }
 
     const logoImgs = {};
     function initLogos() {
@@ -1288,6 +1352,7 @@
     }
 
     async function fetchData() {
+      stopPreview('');
       const surah = parseInt(document.getElementById('surah').value);
       const fromA = parseInt(document.getElementById('fromAyah').value);
       const toA = parseInt(document.getElementById('toAyah').value);
@@ -1326,15 +1391,33 @@
       document.getElementById('renderBtn').disabled = false;
     }
 
-    function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
-    function playUrl(url, channel) {
+    function sleep(ms, sessionId = previewSessionId) {
       return new Promise(resolve => {
+        if (sessionId !== previewSessionId) { resolve(); return; }
+        previewSleepResolve = () => {
+          previewSleepResolve = null;
+          resolve();
+        };
+        previewSleepTimer = setTimeout(() => {
+          previewSleepTimer = null;
+          previewSleepResolve = null;
+          resolve();
+        }, ms);
+      });
+    }
+
+    function playUrl(url, channel, sessionId) {
+      return new Promise(resolve => {
+        if (sessionId !== previewSessionId) { resolve(); return; }
         const a = new Audio(url);
         a._channel = channel;
         a.volume = Math.min(1, channel === 'ur' ? audioMix.urdu : audioMix.quran);
         applyPitchPreservingRate(a, channel === 'ur' ? audioSpeed.urdu : audioSpeed.quran);
         activePreviewAudio = a;
-        const finish = () => { if (activePreviewAudio === a) activePreviewAudio = null; resolve(); };
+        const finish = () => {
+          if (activePreviewAudio === a) activePreviewAudio = null;
+          resolve();
+        };
         a.onended = finish; a.onerror = finish;
         a.play().catch(finish);
       });
@@ -1363,37 +1446,60 @@
     }
 
     async function playSequence() {
+      if (!ayahsData.length) return;
+      stopPreview('');
+      const sessionId = previewSessionId;
+      setPreviewButtonState(true);
+
       const status = document.getElementById('status');
       const noTr = isWithoutTranslation();
       stageView = 'ayah';
       const seqStart = performance.now();
 
-      for (let i = 0; i < ayahsData.length; i++) {
-        if (bgClips.length > 1 && activeClipIdx !== -1) {
-          const elapsedSec = (performance.now() - seqStart) / 1000;
-          const { idx: nextIdx } = resolveClipAtTime(elapsedSec, bgClips);
-          if (nextIdx !== activeClipIdx) await selectBgClip(nextIdx);
-        }
-        previewIndex = i; previewMode = 'ar'; drawStage(performance.now() / 1000);
-        status.textContent = `Preview: ${ayahsData[i].ref} (Arabic ${audioSpeed.quran.toFixed(2)}x)`;
-        await playUrl(ayahsData[i].arUrl, 'ar');
+      try {
+        for (let i = 0; i < ayahsData.length; i++) {
+          if (sessionId !== previewSessionId) return;
+          if (bgClips.length > 1 && activeClipIdx !== -1) {
+            const elapsedSec = (performance.now() - seqStart) / 1000;
+            const { idx: nextIdx } = resolveClipAtTime(elapsedSec, bgClips);
+            if (nextIdx !== activeClipIdx) await selectBgClip(nextIdx);
+          }
+          if (sessionId !== previewSessionId) return;
+          previewIndex = i; previewMode = 'ar'; drawStage(performance.now() / 1000);
+          status.textContent = `Preview: ${ayahsData[i].ref} (Arabic ${audioSpeed.quran.toFixed(2)}x)`;
+          await playUrl(ayahsData[i].arUrl, 'ar', sessionId);
+          if (sessionId !== previewSessionId) return;
 
-        if (!noTr) {
-          await sleep(GAP_AR_UR * 1000);
-          previewMode = 'ur'; drawStage(performance.now() / 1000);
-          status.textContent = `Preview: ${ayahsData[i].ref} (Urdu ${audioSpeed.urdu.toFixed(2)}x)`;
-          await playUrl(ayahsData[i].urUrl, 'ur');
+          if (!noTr) {
+            await sleep(GAP_AR_UR * 1000, sessionId);
+            if (sessionId !== previewSessionId) return;
+            previewMode = 'ur'; drawStage(performance.now() / 1000);
+            status.textContent = `Preview: ${ayahsData[i].ref} (Urdu ${audioSpeed.urdu.toFixed(2)}x)`;
+            await playUrl(ayahsData[i].urUrl, 'ur', sessionId);
+            if (sessionId !== previewSessionId) return;
+          }
+          await sleep(GAP_NEXT_AYAH * 1000, sessionId);
         }
-        await sleep(GAP_NEXT_AYAH * 1000);
+
+        if (sessionId !== previewSessionId) return;
+        if (document.getElementById('outroEnabled').checked) {
+          stageView = 'outro';
+          status.textContent = 'Preview: Sadaq Allah-ul-Azeem & Sadqa-e-Jariya Outro';
+          const t = performance.now();
+          while (performance.now() - t < OUTRO_DURATION * 1000) {
+            if (sessionId !== previewSessionId) return;
+            drawStage(performance.now() / 1000);
+            await sleep(80, sessionId);
+          }
+          if (sessionId !== previewSessionId) return;
+          stageView = 'ayah'; drawStage();
+        }
+        status.textContent = 'Preview complete.';
+      } finally {
+        if (sessionId === previewSessionId) {
+          setPreviewButtonState(false);
+        }
       }
-      if (document.getElementById('outroEnabled').checked) {
-        stageView = 'outro';
-        status.textContent = 'Preview: Sadaq Allah-ul-Azeem & Sadqa-e-Jariya Outro';
-        const t = performance.now();
-        while (performance.now() - t < OUTRO_DURATION * 1000) { drawStage(performance.now() / 1000); await sleep(80); }
-        stageView = 'ayah'; drawStage();
-      }
-      status.textContent = 'Preview complete.';
     }
 
     async function loadAudioBuffer(ctx, url) {
@@ -1520,23 +1626,29 @@
     }
 
     function formatFileSize(bytes) {
-      if (!isFinite(bytes) || bytes <= 0) return '0 MB';
-      const mb = bytes / (1024 * 1024);
+      if (!isFinite(bytes) || bytes <= 0) return '0 B';
+      if (bytes < 1024) return `${bytes} B`;
+      const kb = bytes / 1024;
+      if (kb < 1024) return `${kb.toFixed(1)} KB`;
+      const mb = kb / 1024;
       if (mb >= 1024) return `${(mb / 1024).toFixed(2)} GB`;
       if (mb >= 10) return `${mb.toFixed(1)} MB`;
       return `${mb.toFixed(2)} MB`;
     }
 
     function estimatePresetBytes(preset, durationSec) {
-      const totalBits = (preset.videoBitsPerSecond + preset.audioBitsPerSecond) * Math.max(1, durationSec);
-      return (totalBits / 8) * 1.04;
+      // Realistic VBR factor (~0.55) for static/text-heavy reels vs max CBR cap
+      const vbrFactor = 0.55;
+      const videoBits = preset.videoBitsPerSecond * vbrFactor * Math.max(1, durationSec);
+      const audioBits = preset.audioBitsPerSecond * Math.max(1, durationSec);
+      return (videoBits + audioBits) / 8;
     }
 
     function renderExportPresetList() {
       const listEl = document.getElementById('exportPresetList');
       const metaEl = document.getElementById('exportModalMeta');
       const durSec = getEstimatedReelSeconds();
-      metaEl.textContent = `Total Reel Duration: ${formatTime(durSec)} (${durSec.toFixed(1)}s) • Estimated file size shown per quality`;
+      metaEl.textContent = `Total Reel Duration: ${formatTime(durSec)} (${durSec.toFixed(1)}s) • Est. VBR size shown per quality`;
       listEl.innerHTML = '';
 
       EXPORT_PRESETS.forEach(p => {
@@ -1566,6 +1678,7 @@
 
     function openExportModal() {
       if (!ayahsData.length) return;
+      stopPreview('');
       renderExportPresetList();
       document.getElementById('exportModal').classList.add('open');
     }
@@ -1602,7 +1715,31 @@
       });
     }
 
+    function presentExportBlob(blob, filename, summaryText) {
+      const status = document.getElementById('status');
+      const vid = document.getElementById('reelPreview');
+      const dl = document.getElementById('downloadReel');
+
+      if (!blob || blob.size < 1024) {
+        status.textContent = `Export failed: output sirf ${blob ? blob.size : 0} bytes bana (encoder/codec check karein).`;
+        vid.style.display = 'none';
+        dl.style.display = 'none';
+        return false;
+      }
+
+      const url = URL.createObjectURL(blob);
+      vid.src = url;
+      vid.style.display = 'inline-block';
+      dl.href = url;
+      dl.download = filename;
+      dl.textContent = `⬇ Reel Download Karein (${formatFileSize(blob.size)})`;
+      dl.style.display = 'inline-block';
+      status.textContent = `${summaryText} • Actual Size: ${formatFileSize(blob.size)}`;
+      return true;
+    }
+
     async function renderReel(preset = EXPORT_PRESETS[0]) {
+      stopPreview('');
       const status = document.getElementById('status');
       const renderBtn = document.getElementById('renderBtn');
       const noTr = isWithoutTranslation();
@@ -1703,6 +1840,7 @@
       const hasMp4Muxer = typeof Mp4Muxer !== 'undefined' && typeof VideoEncoder !== 'undefined' && typeof AudioEncoder !== 'undefined';
       let canUseWebCodecsMp4 = false;
       let selectedAvcCodec = 'avc1.4d002a';
+      let fallbackReason = '';
 
       if (hasMp4Muxer) {
         const avcCandidates = [
@@ -1926,18 +2064,17 @@
 
           const mp4Buffer = muxer.target.buffer;
           const blob = new Blob([mp4Buffer], { type: 'video/mp4' });
-          const url = URL.createObjectURL(blob);
-          const vid = document.getElementById('reelPreview'); const dl = document.getElementById('downloadReel');
-          vid.src = url; vid.style.display = 'inline-block';
-          dl.href = url;
-          dl.download = `SunKSamajh_Reel_${preset.width}x${preset.height}_${outFps}fps.mp4`;
-          dl.textContent = `⬇ MP4 Reel Download Karein (${formatFileSize(blob.size)})`;
-          dl.style.display = 'inline-block';
-          status.textContent = `MP4 Export Complete! (${preset.title} • ${formatFileSize(blob.size)} • TikTok/YT/Mobile Ready)`;
+          presentExportBlob(
+            blob,
+            `SunKSamajh_Reel_${preset.width}x${preset.height}_${outFps}fps.mp4`,
+            `MP4 Export Complete! (${preset.title} • TikTok/YT/Mobile Ready)`
+          );
           renderBtn.disabled = false;
           return;
         } catch (err) {
+          fallbackReason = err?.message || 'encoder error';
           console.warn('WebCodecs MP4 fallback triggered:', err);
+          status.textContent = `MP4 encoder fallback (${fallbackReason}) — switching to recorder...`;
         }
       }
 
@@ -1981,7 +2118,7 @@
       const chunks = [];
       recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
       const done = new Promise(r => { recorder.onstop = r; });
-      recorder.start();
+      recorder.start(1000);
 
       for (const seg of segments) {
         if (!seg.buffer) continue;
@@ -2051,14 +2188,12 @@
 
       const ext = isMp4Fallback ? 'mp4' : 'webm';
       const blob = new Blob(chunks, { type: mimeType });
-      const url = URL.createObjectURL(blob);
-      const vid = document.getElementById('reelPreview'); const dl = document.getElementById('downloadReel');
-      vid.src = url; vid.style.display = 'inline-block';
-      dl.href = url;
-      dl.download = `SunKSamajh_Reel_${preset.width}x${preset.height}_${outFps}fps.${ext}`;
-      dl.textContent = `⬇ Reel Download Karein (${formatFileSize(blob.size)})`;
-      dl.style.display = 'inline-block';
-      status.textContent = `Export complete! (${preset.title} • Actual Size: ${formatFileSize(blob.size)})`;
+      const note = fallbackReason ? ` (fallback: ${fallbackReason})` : '';
+      presentExportBlob(
+        blob,
+        `SunKSamajh_Reel_${preset.width}x${preset.height}_${outFps}fps.${ext}`,
+        `Export complete! (${preset.title}${note})`
+      );
       renderBtn.disabled = false;
     }
 
