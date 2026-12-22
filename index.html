@@ -20,13 +20,15 @@
     .duration-banner strong { color: #fde68a; }
     .dup-warning { display: none; background: rgba(245, 158, 11, 0.14); border: 1px solid #f59e0b; color: #fde68a; border-radius: 10px; padding: 9px 12px; margin-bottom: 12px; font-size: 12px; }
     .dup-warning.show { display: block; }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+    .grid-3 { display: grid; grid-template-columns: 1.35fr 0.8fr 0.85fr; gap: 10px; margin-bottom: 12px; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
-    label { font-size: 12px; color: #cbd5e1; display: block; margin-bottom: 4px; }
+    @media (max-width: 720px) { .grid-3 { grid-template-columns: 1fr; } }
+    label { font-size: 12px; color: #cbd5e1; display: block; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     input[type="number"], input[type="file"], input[type="range"], input[type="text"], input[type="password"], select {
       width: 100%; padding: 8px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 13px; box-sizing: border-box;
     }
     input[type="range"] { padding: 4px 0; border: none; background: transparent; }
+    .surah-combo { display: grid; grid-template-columns: 78px 1fr; gap: 6px; }
     .drop-zone { border: 1.5px dashed #475569; border-radius: 10px; padding: 10px 12px; text-align: center; font-size: 12px; color: #94a3b8; background: #0f172a; margin-bottom: 12px; }
     .drop-zone.dragover { border-color: #38bdf8; background: rgba(2, 132, 199, 0.14); color: #e0f2fe; }
     .controls-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 13px; }
@@ -36,17 +38,8 @@
     .outro-box { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
     .outro-title { font-size: 12px; font-weight: 600; color: #fde68a; margin-bottom: 8px; }
     .social-row { display: flex; align-items: center; gap: 8px; }
-    .social-badge { width: 28px; height: 28px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; background: #1e293b; border: 1px solid #334155; flex-shrink: 0; }
-    .social-badge svg { width: 16px; height: 16px; }
+    .social-badge { width: 28px; height: 28px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; background: #1e293b; border: 1px solid #334155; flex-shrink: 0; font-size: 11px; font-weight: 700; }
     .clip-strip { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
-    .clip-pills-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .clip-pill { padding: 6px 10px; border-radius: 999px; font-size: 12px; background: #0f172a; border: 1px solid #475569; color: #e2e8f0; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
-    .clip-pill.active { background: #0284c7; border-color: #38bdf8; color: #fff; font-weight: 600; }
-    .clip-badge { font-size: 11px; padding: 1px 6px; border-radius: 999px; background: rgba(15, 23, 42, 0.7); color: #fde68a; }
-    .clip-durations-box { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 10px 12px; }
-    .clip-dur-row { display: grid; grid-template-columns: 1fr auto 76px auto auto; gap: 8px; align-items: center; font-size: 12px; padding: 5px 0; border-bottom: 1px solid #1e293b; }
-    .clip-dur-row:last-child { border-bottom: none; padding-bottom: 0; }
-    .clip-dur-row input[type="number"] { padding: 4px 6px; font-size: 12px; text-align: center; }
     .sliders-box { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
     .slider-row { display: grid; grid-template-columns: 128px 1fr 64px; gap: 8px; align-items: center; margin-bottom: 6px; font-size: 12px; }
     .slider-row:last-child { margin-bottom: 0; }
@@ -100,7 +93,6 @@
     .history-item { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; font-size: 12px; }
     .history-main { font-weight: 700; color: #fde68a; }
     .history-meta { color: #94a3b8; font-size: 11px; margin-top: 3px; }
-    .history-btns { display: flex; gap: 6px; }
 
     .results { margin-top: 18px; }
     .ayah-card { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 12px; margin-bottom: 10px; }
@@ -145,9 +137,15 @@
       </div>
 
       <div class="grid-3">
-        <div><label id="surahLabel">Surah (1-114)</label><input type="number" id="surah" value="94" min="1" max="114" onchange="syncSurahMeta(); checkDuplicateRange();" oninput="syncSurahMeta(); checkDuplicateRange();"></div>
+        <div>
+          <label id="surahLabel" title="Surah (1-114)">Surah 94: Ash-Sharh • الم نشرح (8 Ayat)</label>
+          <div class="surah-combo">
+            <input type="number" id="surah" value="94" min="1" max="114" onchange="onSurahNumberChange()" oninput="onSurahNumberChange()">
+            <select id="surahSelect" onchange="onSurahSelectChange()"></select>
+          </div>
+        </div>
         <div><label>From Ayah</label><input type="number" id="fromAyah" value="5" min="1" onchange="checkDuplicateRange()" oninput="checkDuplicateRange()"></div>
-        <div><label id="toAyahLabel">To Ayah</label><input type="number" id="toAyah" value="6" min="1" onchange="checkDuplicateRange()" oninput="checkDuplicateRange()"></div>
+        <div><label id="toAyahLabel">To Ayah (max 8)</label><input type="number" id="toAyah" value="6" min="1" onchange="checkDuplicateRange()" oninput="checkDuplicateRange()"></div>
       </div>
 
       <div class="grid-2">
@@ -287,13 +285,54 @@
       { id: 'seed_fatiha_1_7', surah: 1, surahName: 'Al-Fatiha', fromAyah: 1, toAyah: 7, withoutTranslation: false, presetLabel: 'Portrait 9:16', durationText: '--:--', sizeText: 'Completed', createdAt: 'Already Completed' },
       { id: 'seed_baqarah_1_10', surah: 2, surahName: 'Al-Baqarah', fromAyah: 1, toAyah: 10, withoutTranslation: false, presetLabel: 'Portrait 9:16', durationText: '--:--', sizeText: 'Completed', createdAt: 'Already Completed' }
     ];
+
+    const SURAH_NAMES_FALLBACK = {
+      1: ['Al-Fatiha', 'الفاتحہ', 7], 2: ['Al-Baqarah', 'البقرہ', 286], 3: ['Ali \'Imran', 'آل عمران', 200],
+      4: ['An-Nisa', 'النساء', 176], 5: ['Al-Ma\'idah', 'المائدہ', 120], 6: ['Al-An\'am', 'الانعام', 165],
+      7: ['Al-A\'raf', 'الاعراف', 206], 8: ['Al-Anfal', 'الانفال', 75], 9: ['At-Tawbah', 'التوبہ', 129],
+      10: ['Yunus', 'یونس', 109], 11: ['Hud', 'ہود', 123], 12: ['Yusuf', 'یوسف', 111],
+      13: ['Ar-Ra\'d', 'الرعد', 43], 14: ['Ibrahim', 'ابراہیم', 52], 15: ['Al-Hijr', 'الحجر', 99],
+      16: ['An-Nahl', 'النحل', 128], 17: ['Al-Isra', 'الاسراء', 111], 18: ['Al-Kahf', 'الکہف', 110],
+      19: ['Maryam', 'مریم', 98], 20: ['Ta-Ha', 'طٰہٰ', 135], 21: ['Al-Anbiya', 'الانبیاء', 112],
+      22: ['Al-Hajj', 'الحج', 78], 23: ['Al-Mu\'minun', 'المؤمنون', 118], 24: ['An-Nur', 'النور', 64],
+      25: ['Al-Furqan', 'الفرقان', 77], 26: ['Ash-Shu\'ara', 'الشعراء', 227], 27: ['An-Naml', 'النمل', 93],
+      28: ['Al-Qasas', 'القصص', 88], 29: ['Al-\'Ankabut', 'العنکبوت', 69], 30: ['Ar-Rum', 'الروم', 60],
+      31: ['Luqman', 'لقمان', 34], 32: ['As-Sajdah', 'السجدہ', 30], 33: ['Al-Ahzab', 'الاحزاب', 73],
+      34: ['Saba', 'سبا', 54], 35: ['Fatir', 'فاطر', 45], 36: ['Ya-Sin', 'یٰسٓ', 83],
+      37: ['As-Saffat', 'الصافات', 182], 38: ['Sad', 'صٓ', 88], 39: ['Az-Zumar', 'الزمر', 75],
+      40: ['Ghafir', 'غافر', 85], 41: ['Fussilat', 'فصلت', 54], 42: ['Ash-Shuraa', 'الشوریٰ', 53],
+      43: ['Az-Zukhruf', 'الزخرف', 89], 44: ['Ad-Dukhan', 'الدخان', 59], 45: ['Al-Jathiyah', 'الجاثیہ', 37],
+      46: ['Al-Ahqaf', 'الاحقاف', 35], 47: ['Muhammad', 'محمد', 38], 48: ['Al-Fath', 'الفتح', 29],
+      49: ['Al-Hujurat', 'الحجرات', 18], 50: ['Qaf', 'قٓ', 45], 51: ['Adh-Dhariyat', 'الذاریات', 60],
+      52: ['At-Tur', 'الطور', 49], 53: ['An-Najm', 'النجم', 62], 54: ['Al-Qamar', 'القمر', 55],
+      55: ['Ar-Rahman', 'الرحمٰن', 78], 56: ['Al-Waqi\'ah', 'الواقعہ', 96], 57: ['Al-Hadid', 'الحدید', 29],
+      58: ['Al-Mujadila', 'المجادلہ', 22], 59: ['Al-Hashr', 'الحشر', 24], 60: ['Al-Mumtahanah', 'الممتحنہ', 13],
+      61: ['As-Saf', 'الصف', 14], 62: ['Al-Jumu\'ah', 'الجمعہ', 11], 63: ['Al-Munafiqun', 'المنافقون', 11],
+      64: ['At-Taghabun', 'التغابن', 18], 65: ['At-Talaq', 'الطلاق', 12], 66: ['At-Tahrim', 'التحریم', 12],
+      67: ['Al-Mulk', 'الملک', 30], 68: ['Al-Qalam', 'القلم', 52], 69: ['Al-Haqqah', 'الحاقہ', 52],
+      70: ['Al-Ma\'arij', 'المعارج', 44], 71: ['Nuh', 'نوح', 28], 72: ['Al-Jinn', 'الجن', 28],
+      73: ['Al-Muzzammil', 'المزمل', 20], 74: ['Al-Muddaththir', 'المدثر', 56], 75: ['Al-Qiyamah', 'القیامہ', 40],
+      76: ['Al-Insan', 'الانسان', 31], 77: ['Al-Mursalat', 'المرسلات', 50], 78: ['An-Naba', 'النبا', 40],
+      79: ['An-Nazi\'at', 'النازعات', 46], 80: ['\'Abasa', 'عبس', 42], 81: ['At-Takwir', 'التکویر', 29],
+      82: ['Al-Infitar', 'الانفطار', 19], 83: ['Al-Mutaffifin', 'المطففین', 36], 84: ['Al-Inshiqaq', 'الانشقاق', 25],
+      85: ['Al-Buruj', 'البروج', 22], 86: ['At-Tariq', 'الطارق', 17], 87: ['Al-A\'la', 'الاعلیٰ', 19],
+      88: ['Al-Ghashiyah', 'الغاشیہ', 26], 89: ['Al-Fajr', 'الفجر', 30], 90: ['Al-Balad', 'البلد', 20],
+      91: ['Ash-Shams', 'الشمس', 15], 92: ['Al-Layl', 'اللیل', 21], 93: ['Ad-Duhaa', 'الضحیٰ', 11],
+      94: ['Ash-Sharh', 'الم نشرح', 8], 95: ['At-Tin', 'التین', 8], 96: ['Al-\'Alaq', 'العلق', 19],
+      97: ['Al-Qadr', 'القدر', 5], 98: ['Al-Bayyinah', 'البینہ', 8], 99: ['Az-Zalzalah', 'الزلزال', 8],
+      100: ['Al-\'Adiyat', 'العادیات', 11], 101: ['Al-Qari\'ah', 'القارعہ', 11], 102: ['At-Takathur', 'التکاثر', 8],
+      103: ['Al-\'Asr', 'العصر', 3], 104: ['Al-Humazah', 'الہمزہ', 9], 105: ['Al-Fil', 'الفیل', 5],
+      106: ['Quraysh', 'قریش', 4], 107: ['Al-Ma\'un', 'الماعون', 7], 108: ['Al-Kawthar', 'الکوثر', 3],
+      109: ['Al-Kafirun', 'الکافرون', 6], 110: ['An-Nasr', 'النصر', 3], 111: ['Al-Masad', 'اللہب', 5],
+      112: ['Al-Ikhlas', 'الاخلاص', 4], 113: ['Al-Falaq', 'الفلق', 5], 114: ['An-Nas', 'الناس', 6]
+    };
+
     const stageCanvas = document.getElementById('stageCanvas');
     const stageCtx = stageCanvas.getContext('2d');
 
     let ayahsData = [], reelHistory = [], cloudConfig = { binId: '', apiKey: '' };
     let previewIndex = 0, previewMode = 'ar', stageView = 'ayah';
-    let bgClips = [], activeClipIdx = -1, bgVideoEl = null, surahImgEl = null, tintedSurahCanvas = null, tintedSurahColor = '';
-    let activePreviewAudio = null, previewSessionId = 0, isPreviewPlaying = false, previewSleepTimer = null, previewSleepResolve = null;
+    let bgVideoEl = null, surahImgEl = null;
     let surahMetaCache = {}, surahMetaTimer = null;
 
     const layoutPresets = {
@@ -317,6 +356,81 @@
         { id: 'yt_land_720', title: 'YouTube 720p', badge: '720p', badgeClass: '', desc: '1280×720 • 6 Mbps', width: 1280, height: 720, fps: 30, videoBitsPerSecond: 6_000_000, audioBitsPerSecond: 160_000 }
       ]
     };
+
+    function populateSurahSelect() {
+      const sel = document.getElementById('surahSelect');
+      if (!sel) return;
+      sel.innerHTML = '';
+      for (let i = 1; i <= 114; i++) {
+        const [name, arName] = SURAH_NAMES_FALLBACK[i] || [`Surah ${i}`, ''];
+        const opt = document.createElement('option');
+        opt.value = String(i);
+        opt.textContent = `${i}. ${name} (${arName})`;
+        sel.appendChild(opt);
+      }
+      sel.value = String(document.getElementById('surah').value || 94);
+    }
+
+    function applySurahLabel(s, meta) {
+      const labelEl = document.getElementById('surahLabel');
+      const toAyahEl = document.getElementById('toAyah');
+      const toAyahLabel = document.getElementById('toAyahLabel');
+      if (!labelEl) return;
+      if (!meta) {
+        labelEl.textContent = 'Surah (1-114)';
+        labelEl.title = 'Surah (1-114)';
+        return;
+      }
+      const text = `Surah ${s}: ${meta.name} • ${meta.arName} (${meta.count} Ayat)`;
+      labelEl.textContent = text;
+      labelEl.title = text;
+      if (toAyahEl) {
+        toAyahEl.max = meta.count;
+        if (Number(toAyahEl.value) > meta.count) toAyahEl.value = meta.count;
+      }
+      if (toAyahLabel) toAyahLabel.textContent = `To Ayah (max ${meta.count})`;
+    }
+
+    function onSurahNumberChange() {
+      const numEl = document.getElementById('surah');
+      const selEl = document.getElementById('surahSelect');
+      let s = parseInt(numEl.value, 10);
+      if (!isNaN(s)) {
+        s = Math.min(114, Math.max(1, s));
+        if (selEl) selEl.value = String(s);
+      }
+      syncSurahMeta();
+      checkDuplicateRange();
+    }
+
+    function onSurahSelectChange() {
+      document.getElementById('surah').value = document.getElementById('surahSelect').value;
+      syncSurahMeta();
+      checkDuplicateRange();
+    }
+
+    async function syncSurahMeta() {
+      const s = parseInt(document.getElementById('surah')?.value, 10);
+      if (isNaN(s) || s < 1 || s > 114) { applySurahLabel(null, null); return; }
+      const selEl = document.getElementById('surahSelect');
+      if (selEl && selEl.value !== String(s)) selEl.value = String(s);
+      if (!surahMetaCache[s] && SURAH_NAMES_FALLBACK[s]) {
+        const [name, arName, count] = SURAH_NAMES_FALLBACK[s];
+        surahMetaCache[s] = { name, arName, count };
+      }
+      applySurahLabel(s, surahMetaCache[s] || null);
+      clearTimeout(surahMetaTimer);
+      surahMetaTimer = setTimeout(async () => {
+        try {
+          const res = await fetch(`https://api.alquran.cloud/v1/surah/${s}`);
+          const json = await res.json();
+          if (json.code === 200 && json.data) {
+            surahMetaCache[s] = { name: json.data.englishName, arName: json.data.name, count: json.data.numberOfAyahs };
+            if (parseInt(document.getElementById('surah').value, 10) === s) applySurahLabel(s, surahMetaCache[s]);
+          }
+        } catch {}
+      }, 180);
+    }
 
     function isLandscape() { return document.getElementById('orientationMode')?.value === 'landscape'; }
     function getPresets() { return PRESETS_BY_MODE[isLandscape() ? 'landscape' : 'portrait']; }
@@ -406,8 +520,7 @@
       const land = isLandscape();
       if (surahImgEl && surahImgEl.naturalWidth) {
         const ratio = Math.min((land ? 460 : 540) * layout.surahScale / surahImgEl.naturalWidth, (land ? 140 : 180) * layout.surahScale / surahImgEl.naturalHeight);
-        const ih = surahImgEl.naturalHeight * ratio;
-        return Math.round(layout.surahY + ih / 2 + (land ? 36 : 52));
+        return Math.round(layout.surahY + (surahImgEl.naturalHeight * ratio) / 2 + (land ? 36 : 52));
       }
       return Math.round(layout.surahY + (land ? 56 : 74));
     }
@@ -456,8 +569,7 @@
 
     function drawVideoCover(ctx, vid) {
       const s = Math.max(W / vid.videoWidth, H / vid.videoHeight);
-      const vw = vid.videoWidth * s, vh = vid.videoHeight * s;
-      ctx.drawImage(vid, (W - vw) / 2, (H - vh) / 2, vw, vh);
+      ctx.drawImage(vid, (W - vid.videoWidth * s) / 2, (H - vid.videoHeight * s) / 2, vid.videoWidth * s, vid.videoHeight * s);
     }
 
     function renderOutroScene(ctx, elapsed, fadeIn = 1) {
@@ -465,7 +577,6 @@
       const grad = ctx.createLinearGradient(0, 0, 0, H);
       grad.addColorStop(0, '#062826'); grad.addColorStop(1, '#050811');
       ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
-
       ctx.save(); ctx.globalAlpha = fadeIn; ctx.textAlign = 'center'; ctx.direction = 'rtl';
       ctx.fillStyle = '#fde68a'; ctx.font = `700 ${land ? 64 : 84}px "Amiri", serif`;
       ctx.fillText('صَدَقَ اللَّهُ الْعَظِيمُ', W / 2, H * (land ? 0.24 : 0.22));
@@ -482,10 +593,7 @@
 
     function renderScene(ctx, item, mode, elapsed, fadeIn = 1) {
       if (mode === 'outro') { renderOutroScene(ctx, elapsed, fadeIn); return; }
-      const land = isLandscape(), noTr = isWithoutTranslation();
-      const glowColor = document.getElementById('glowColor').value;
-      const scale = layout.fontScale;
-
+      const land = isLandscape(), noTr = isWithoutTranslation(), scale = layout.fontScale;
       if (bgVideoEl && bgVideoEl.readyState >= 2) drawVideoCover(ctx, bgVideoEl);
       else {
         const g = ctx.createLinearGradient(0, 0, 0, H);
@@ -493,27 +601,22 @@
         ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
       }
       ctx.fillStyle = 'rgba(5,8,17,0.68)'; ctx.fillRect(0, 0, W, H);
-
       ctx.save(); ctx.textAlign = 'center';
       ctx.fillStyle = '#fde68a'; ctx.font = `700 ${Math.round((land ? 56 : 74) * scale)}px "Aref Ruqaa", "Amiri", serif`;
       ctx.fillText(item.surahAr, W / 2, layout.surahY);
-
       ctx.fillStyle = 'rgba(226,232,240,0.88)'; ctx.font = `600 ${land ? 24 : 30}px system-ui, sans-serif`;
       ctx.fillText(item.ref, W / 2, document.getElementById('refAutoPos').checked ? computeAutoRefY() : layout.refY);
-
       ctx.direction = 'rtl'; ctx.fillStyle = '#ffffff';
       ctx.font = `700 ${Math.round((land ? 54 : 64) * scale)}px "Amiri", serif`;
       const arLines = wrapLines(ctx, item.arText, W - (land ? 280 : 160));
       let y = layout.arabicY;
       for (const l of arLines) { ctx.fillText(l, W / 2, y); y += Math.round((land ? 92 : 112) * scale); }
-
       if (!noTr) {
         ctx.fillStyle = '#fef08a'; ctx.font = `400 ${Math.round((land ? 38 : 44) * scale)}px "Noto Nastaliq Urdu", serif`;
         const urLines = wrapLines(ctx, item.urText, W - (land ? 300 : 180));
         let uy = layout.urduY;
         for (const l of urLines) { ctx.fillText(l, W / 2, uy); uy += Math.round((land ? 74 : 92) * scale); }
       }
-
       ctx.direction = 'ltr'; ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.font = `500 ${land ? 22 : 26}px system-ui, sans-serif`;
       ctx.fillText(document.getElementById('watermarkText').value || '#SunKSamajh', W / 2, H - (land ? 55 : 110));
       ctx.restore();
@@ -585,7 +688,6 @@
       document.getElementById('historyTitle').textContent = `Generated Videos Record (${reelHistory.length})`;
       document.getElementById('historyList').innerHTML = reelHistory.map(r => `<div class="history-item"><div><div class="history-main">Surah ${r.surah} (${r.fromAyah}-${r.toAyah})</div><div class="history-meta">${r.presetLabel} • ${r.createdAt}</div></div></div>`).join('');
     }
-    function syncSurahMeta() {}
     function checkDuplicateRange() {}
     function saveCloudConfig() {}
     function pullCloudHistory() {}
@@ -605,7 +707,12 @@
       requestAnimationFrame(loop);
     });
 
-    restorePrefs(); loadReelHistory(); updateChipsAndLabels(); drawStage();
+    populateSurahSelect();
+    restorePrefs();
+    loadReelHistory();
+    syncSurahMeta();
+    updateChipsAndLabels();
+    drawStage();
   </script>
 </body>
 </html>
