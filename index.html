@@ -116,6 +116,7 @@
     select { width: 100%; padding: 8px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 13px; }
     .stage-frame.landscape { width: 100%; max-width: 480px; height: auto; aspect-ratio: 16 / 9; }
     body.simple .adv { display: none !important; }
+    .pix-box { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
     .outro-box {
       background: #0f172a;
       border: 1px solid #334155;
@@ -349,6 +350,20 @@
           <button type="button" class="btn-muted btn-mini" onclick="openPin('ocean waves dark loop vertical')">Ocean</button>
           <button type="button" class="btn-muted btn-mini" onclick="openPin('forest mist dark aesthetic video')">Forest</button>
         </div>
+      </div>
+
+      <div class="pix-box">
+        <div class="outro-title">Stock Videos — <a href="https://pixabay.com/videos/" target="_blank" rel="noopener noreferrer" style="color:#38bdf8;">Pixabay</a> se</div>
+        <details id="pixKeyBox" style="margin-bottom:8px;font-size:12px;">
+          <summary style="cursor:pointer;">API Key</summary>
+          <input type="password" id="pixKey" placeholder="Apni Pixabay API key yahan paste karein" autocomplete="off" oninput="savePixKey()" style="margin-top:6px;">
+        </details>
+        <div style="display:flex;gap:8px;">
+          <input type="text" id="pixQuery" placeholder="clouds, rain, ocean, mosque..." onkeydown="if(event.key==='Enter') searchPixabay()">
+          <button type="button" class="btn-mini" onclick="searchPixabay()">Search</button>
+        </div>
+        <div class="cloud-status" id="pixStatus"></div>
+        <div id="pixResults" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px;"></div>
       </div>
 
       <div class="clip-strip" id="clipStrip"></div>
@@ -1422,6 +1437,95 @@
         await renderReel(preset);
       } finally {
         btn.disabled = genBtn.disabled = formatSelect.disabled = false;
+      }
+    }
+
+    const PIX_KEY = 'sunksamajh_pixabay_key_v1';
+    const PIX_CACHE = 'sunksamajh_pixabay_cache_v1';
+
+    function savePixKey() {
+      try { localStorage.setItem(PIX_KEY, document.getElementById('pixKey').value.trim()); } catch {}
+    }
+
+    function initPixabay() {
+      let key = '';
+      try { key = localStorage.getItem(PIX_KEY) || ''; } catch {}
+      document.getElementById('pixKey').value = key;
+      document.getElementById('pixKeyBox').open = !key;
+    }
+
+    async function searchPixabay() {
+      const key = document.getElementById('pixKey').value.trim();
+      const q = document.getElementById('pixQuery').value.trim().toLowerCase();
+      const status = document.getElementById('pixStatus');
+      const list = document.getElementById('pixResults');
+      if (!key) { status.textContent = 'Pehle API key daalein.'; document.getElementById('pixKeyBox').open = true; return; }
+      if (!q) { status.textContent = 'Search ke liye lafz likhein.'; return; }
+      list.innerHTML = '';
+      status.textContent = 'Search ho rahi hai...';
+
+      // Pixabay ki shart: results 24 ghante cache karein
+      let cache = {};
+      try { cache = JSON.parse(localStorage.getItem(PIX_CACHE)) || {}; } catch {}
+      for (const k of Object.keys(cache)) if (Date.now() - cache[k].at > 86400000) delete cache[k];
+
+      let hits = cache[q]?.hits;
+      if (!hits) {
+        try {
+          const res = await fetch(`https://pixabay.com/api/videos/?key=${encodeURIComponent(key)}&q=${encodeURIComponent(q)}&per_page=30&safesearch=true`);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          hits = (await res.json()).hits || [];
+          cache[q] = { at: Date.now(), hits };
+          try { localStorage.setItem(PIX_CACHE, JSON.stringify(cache)); } catch {}
+        } catch (err) {
+          status.textContent = `Search nahi hui (${err.message}). API key aur internet check karein.`;
+          return;
+        }
+      }
+
+      // Format ke mutabiq vertical / horizontal clips pehle
+      const wantTall = videoFormat === 'portrait';
+      const isTall = h => (h.videos.medium?.height || 0) > (h.videos.medium?.width || 0);
+      const sorted = [...hits].sort((a, b) => Number(isTall(b) === wantTall) - Number(isTall(a) === wantTall));
+      status.textContent = sorted.length ? 'Video par click karein, wo BG videos mein aa jayegi.' : 'Koi video nahi mili.';
+      sorted.slice(0, 12).forEach(h => list.appendChild(pixCard(h)));
+    }
+
+    function pixCard(hit) {
+      const v = hit.videos.medium?.url ? hit.videos.medium : hit.videos.small;
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'btn-muted';
+      card.style.padding = '4px';
+      const img = document.createElement('img');
+      img.src = v.thumbnail || hit.videos.tiny?.thumbnail || '';
+      img.alt = hit.tags || 'video';
+      img.style.cssText = 'width:100%;height:90px;object-fit:cover;border-radius:6px;display:block;';
+      const info = document.createElement('div');
+      info.style.cssText = 'font-size:10px;font-weight:500;margin-top:3px;';
+      info.textContent = `${hit.duration}s • ${v.height > v.width ? 'Vertical' : 'Horizontal'} • ${hit.user}`;
+      card.append(img, info);
+      card.onclick = () => addPixClip(hit, v.url, card);
+      return card;
+    }
+
+    async function addPixClip(hit, url, card) {
+      const status = document.getElementById('pixStatus');
+      const name = `pixabay_${hit.id}.mp4`;
+      if (bgClips.some(c => c.name === name)) { status.textContent = 'Ye video pehle se shamil hai.'; return; }
+      card.disabled = true;
+      status.textContent = 'Video aa rahi hai...';
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const blob = await res.blob();
+        await ingestBgFiles([new File([blob], name, { type: 'video/mp4' })]);
+        status.textContent = 'Video BG mein shamil ho gayi.';
+      } catch (err) {
+        status.textContent = `Video nahi aa saki (${err.message}). Pixabay se download kar ke daalein.`;
+        window.open(hit.pageURL, '_blank', 'noopener,noreferrer');
+      } finally {
+        card.disabled = false;
       }
     }
 
@@ -3027,6 +3131,7 @@
     initLogos();
     restorePrefs();
     initSimpleMode();
+    initPixabay();
     loadReelHistory();
     syncSurahMeta();
     updateChipsAndLabels();
