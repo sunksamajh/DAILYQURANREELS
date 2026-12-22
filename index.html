@@ -3,274 +3,101 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Quran Reel Auto-Maker (Outro + Logos + PWA) - #SunKSamajh | a project by :XaviSoft</title>
+  <title>Quran Reel & YouTube Video Auto-Maker - #SunKSamajh | a project by :XaviSoft</title>
   <link rel="manifest" href="./manifest.json">
   <meta name="theme-color" content="#0284c7">
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Noto+Nastaliq+Urdu:wght@400;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.min.js"></script>
   <style>
-    body {
-      font-family: system-ui, -apple-system, sans-serif;
-      background: #0f172a;
-      color: #f8fafc;
-      margin: 0;
-      padding: 24px 16px;
-    }
-    .app-shell {
-      max-width: 1160px;
-      margin: 0 auto;
-      display: grid;
-      grid-template-columns: 1.25fr 0.75fr;
-      gap: 22px;
-      align-items: start;
-    }
-    @media (max-width: 900px) {
-      .app-shell { grid-template-columns: 1fr; }
-    }
-    .panel {
-      background: #1e293b;
-      padding: 22px;
-      border-radius: 14px;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.4);
-    }
-    .header-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
+    body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 24px 16px; }
+    .app-shell { max-width: 1220px; margin: 0 auto; display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 22px; align-items: start; }
+    @media (max-width: 960px) { .app-shell { grid-template-columns: 1fr; } }
+    .panel { background: #1e293b; padding: 22px; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,0.4); }
+    .header-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
     h2 { margin: 0; color: #38bdf8; font-size: 22px; }
     .subtitle { font-size: 13px; color: #94a3b8; margin: 6px 0 14px; }
-    .duration-banner {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      justify-content: space-between;
-      background: #0b1324;
-      border: 1px solid #38bdf8;
-      border-radius: 10px;
-      padding: 10px 14px;
-      margin-bottom: 12px;
-      font-size: 13px;
-    }
+    .duration-banner { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; background: #0b1324; border: 1px solid #38bdf8; border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; font-size: 13px; }
     .duration-banner strong { color: #fde68a; }
-    .dup-warning {
-      display: none;
-      background: rgba(245, 158, 11, 0.14);
-      border: 1px solid #f59e0b;
-      color: #fde68a;
-      border-radius: 10px;
-      padding: 9px 12px;
-      margin-bottom: 12px;
-      font-size: 12px;
-    }
+    .dup-warning { display: none; background: rgba(245, 158, 11, 0.14); border: 1px solid #f59e0b; color: #fde68a; border-radius: 10px; padding: 9px 12px; margin-bottom: 12px; font-size: 12px; }
     .dup-warning.show { display: block; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
     label { font-size: 12px; color: #cbd5e1; display: block; margin-bottom: 4px; }
-    input[type="number"], input[type="file"], input[type="range"], input[type="text"], input[type="password"] {
-      width: 100%;
-      padding: 8px;
-      border-radius: 8px;
-      border: 1px solid #334155;
-      background: #0f172a;
-      color: #fff;
-      font-size: 13px;
-      box-sizing: border-box;
+    input[type="number"], input[type="file"], input[type="range"], input[type="text"], input[type="password"], select {
+      width: 100%; padding: 8px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 13px; box-sizing: border-box;
     }
     input[type="range"] { padding: 4px 0; border: none; background: transparent; }
-    .drop-zone {
-      border: 1.5px dashed #475569;
-      border-radius: 10px;
-      padding: 10px 12px;
-      text-align: center;
-      font-size: 12px;
-      color: #94a3b8;
-      background: #0f172a;
-      margin-bottom: 12px;
-      transition: border-color 0.2s, background 0.2s;
-    }
-    .drop-zone.dragover {
-      border-color: #38bdf8;
-      background: rgba(2, 132, 199, 0.14);
-      color: #e0f2fe;
-    }
-    .controls-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      justify-content: space-between;
-      background: #0f172a;
-      border: 1px solid #334155;
-      border-radius: 10px;
-      padding: 10px 12px;
-      margin-bottom: 12px;
-      font-size: 13px;
-    }
+    .drop-zone { border: 1.5px dashed #475569; border-radius: 10px; padding: 10px 12px; text-align: center; font-size: 12px; color: #94a3b8; background: #0f172a; margin-bottom: 12px; }
+    .drop-zone.dragover { border-color: #38bdf8; background: rgba(2, 132, 199, 0.14); color: #e0f2fe; }
+    .controls-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 13px; }
     .controls-left { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
     .controls-bar label { display: inline-flex; align-items: center; gap: 6px; margin: 0; cursor: pointer; }
     input[type="color"] { width: 32px; height: 24px; border: none; background: transparent; cursor: pointer; padding: 0; }
-    .outro-box {
-      background: #0f172a;
-      border: 1px solid #334155;
-      border-radius: 10px;
-      padding: 12px;
-      margin-bottom: 12px;
-    }
+    .outro-box { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
     .outro-title { font-size: 12px; font-weight: 600; color: #fde68a; margin-bottom: 8px; }
     .social-row { display: flex; align-items: center; gap: 8px; }
-    .social-badge {
-      width: 28px; height: 28px; border-radius: 7px;
-      display: inline-flex; align-items: center; justify-content: center;
-      background: #1e293b; border: 1px solid #334155; flex-shrink: 0;
-    }
+    .social-badge { width: 28px; height: 28px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; background: #1e293b; border: 1px solid #334155; flex-shrink: 0; }
     .social-badge svg { width: 16px; height: 16px; }
     .clip-strip { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
     .clip-pills-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .clip-pill {
-      padding: 6px 10px; border-radius: 999px; font-size: 12px;
-      background: #0f172a; border: 1px solid #475569; color: #e2e8f0; cursor: pointer;
-      display: inline-flex; align-items: center; gap: 6px;
-    }
+    .clip-pill { padding: 6px 10px; border-radius: 999px; font-size: 12px; background: #0f172a; border: 1px solid #475569; color: #e2e8f0; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
     .clip-pill.active { background: #0284c7; border-color: #38bdf8; color: #fff; font-weight: 600; }
-    .clip-badge {
-      font-size: 11px; padding: 1px 6px; border-radius: 999px;
-      background: rgba(15, 23, 42, 0.7); color: #fde68a;
-    }
-    .clip-durations-box {
-      background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 10px 12px;
-    }
-    .clip-dur-row {
-      display: grid; grid-template-columns: 1fr auto 76px auto auto; gap: 8px;
-      align-items: center; font-size: 12px; padding: 5px 0; border-bottom: 1px solid #1e293b;
-    }
+    .clip-badge { font-size: 11px; padding: 1px 6px; border-radius: 999px; background: rgba(15, 23, 42, 0.7); color: #fde68a; }
+    .clip-durations-box { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 10px 12px; }
+    .clip-dur-row { display: grid; grid-template-columns: 1fr auto 76px auto auto; gap: 8px; align-items: center; font-size: 12px; padding: 5px 0; border-bottom: 1px solid #1e293b; }
     .clip-dur-row:last-child { border-bottom: none; padding-bottom: 0; }
     .clip-dur-row input[type="number"] { padding: 4px 6px; font-size: 12px; text-align: center; }
-    .sliders-box {
-      background: #0f172a; border: 1px solid #334155;
-      border-radius: 10px; padding: 12px; margin-bottom: 12px;
-    }
+    .sliders-box { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
     .slider-row { display: grid; grid-template-columns: 128px 1fr 64px; gap: 8px; align-items: center; margin-bottom: 6px; font-size: 12px; }
     .slider-row:last-child { margin-bottom: 0; }
-    button {
-      background: #0284c7; color: #fff; border: none; padding: 11px 14px;
-      border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; width: 100%;
-    }
+    button { background: #0284c7; color: #fff; border: none; padding: 11px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; width: 100%; }
     button:hover { background: #0369a1; }
     button:disabled { background: #475569; cursor: not-allowed; }
     .btn-mini { width: auto; padding: 6px 10px; font-size: 12px; }
     .btn-row { display: grid; grid-template-columns: 1fr 1fr 0.7fr; gap: 8px; margin-top: 8px; }
-    .btn-green { background: #10b981; }
-    .btn-green:hover { background: #059669; }
-    .btn-stop { background: #dc2626; }
-    .btn-stop:hover { background: #b91c1c; }
-    .btn-gold { background: #d97706; }
-    .btn-gold:hover { background: #b45309; }
-    .btn-muted { background: #334155; }
-    .btn-muted:hover { background: #475569; }
+    .btn-green { background: #10b981; } .btn-green:hover { background: #059669; }
+    .btn-stop { background: #dc2626; } .btn-stop:hover { background: #b91c1c; }
+    .btn-gold { background: #d97706; } .btn-gold:hover { background: #b45309; }
+    .btn-muted { background: #334155; } .btn-muted:hover { background: #475569; }
     .status { font-size: 13px; color: #fbbf24; margin-top: 10px; text-align: center; min-height: 18px; }
 
-    /* Live Stage */
     .stage-panel { text-align: center; position: sticky; top: 20px; }
     .stage-hint { font-size: 12px; color: #94a3b8; margin-bottom: 10px; }
-    .stage-actions { display: flex; gap: 8px; justify-content: center; margin-bottom: 10px; }
-    .stage-frame {
-      position: relative; width: 300px; height: 533px; margin: 0 auto;
-      border-radius: 16px; overflow: hidden; border: 2px solid #334155;
-      background: #050811; touch-action: none; user-select: none;
-    }
+    .stage-actions { display: flex; gap: 8px; justify-content: center; margin-bottom: 10px; flex-wrap: wrap; }
+    .stage-frame { position: relative; width: 300px; height: 533px; margin: 0 auto; border-radius: 16px; overflow: hidden; border: 2px solid #334155; background: #050811; touch-action: none; user-select: none; transition: width 0.2s ease, height 0.2s ease; }
+    .stage-frame.landscape-stage { width: 440px; height: 248px; max-width: 100%; }
     .stage-frame canvas { width: 100%; height: 100%; display: block; }
-    .drag-chip {
-      position: absolute; left: 50%; transform: translateX(-50%);
-      padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 600;
-      background: rgba(15, 23, 42, 0.75); color: #fde68a;
-      border: 1px dashed rgba(251, 191, 36, 0.6); cursor: grab; white-space: nowrap;
-    }
+    .drag-chip { position: absolute; left: 50%; transform: translateX(-50%); padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 600; background: rgba(15, 23, 42, 0.78); color: #fde68a; border: 1px dashed rgba(251, 191, 36, 0.65); cursor: grab; white-space: nowrap; }
     .drag-chip:active { cursor: grabbing; background: rgba(2, 132, 199, 0.88); color: #fff; }
     .dl-link { display: none; margin-top: 10px; color: #34d399; font-weight: 600; text-decoration: none; font-size: 13px; }
     video#reelPreview { width: 220px; height: 391px; border-radius: 12px; margin-top: 10px; display: none; background: #000; }
+    video#reelPreview.landscape-vid { width: 360px; height: 202px; max-width: 100%; }
 
-    /* Export Quality Modal */
-    .modal-backdrop {
-      display: none; position: fixed; inset: 0; z-index: 9999;
-      background: rgba(2, 6, 23, 0.82); backdrop-filter: blur(4px);
-      align-items: center; justify-content: center; padding: 16px;
-    }
+    .modal-backdrop { display: none; position: fixed; inset: 0; z-index: 9999; background: rgba(2, 6, 23, 0.82); backdrop-filter: blur(4px); align-items: center; justify-content: center; padding: 16px; }
     .modal-backdrop.open { display: flex; }
-    .modal-card {
-      background: #1e293b; border: 1px solid #38bdf8; border-radius: 16px;
-      max-width: 520px; width: 100%; padding: 20px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65); color: #f8fafc;
-    }
+    .modal-card { background: #1e293b; border: 1px solid #38bdf8; border-radius: 16px; max-width: 520px; width: 100%; padding: 20px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65); color: #f8fafc; }
     .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
     .modal-head h3 { margin: 0; font-size: 18px; color: #fde68a; }
     .modal-sub { font-size: 12px; color: #94a3b8; margin-bottom: 14px; }
     .preset-list { display: flex; flex-direction: column; gap: 9px; margin-bottom: 14px; }
-    .preset-item {
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      background: #0f172a; border: 1.5px solid #334155; border-radius: 11px;
-      padding: 11px 14px; cursor: pointer; transition: border-color 0.15s, background 0.15s;
-    }
-    .preset-item:hover { border-color: #38bdf8; }
+    .preset-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #0f172a; border: 1.5px solid #334155; border-radius: 11px; padding: 11px 14px; cursor: pointer; }
     .preset-item.selected { border-color: #fbbf24; background: rgba(251, 191, 36, 0.09); }
     .preset-title { font-size: 13px; font-weight: 700; color: #f8fafc; display: flex; align-items: center; gap: 6px; }
-    .preset-tag {
-      font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
-      background: #0284c7; color: #fff;
-    }
+    .preset-tag { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: #0284c7; color: #fff; }
     .preset-tag.max { background: #d97706; }
     .preset-desc { font-size: 11px; color: #94a3b8; margin-top: 3px; }
-    .preset-size {
-      text-align: right; flex-shrink: 0;
-      font-size: 13px; font-weight: 700; color: #34d399;
-    }
+    .preset-size { text-align: right; flex-shrink: 0; font-size: 13px; font-weight: 700; color: #34d399; }
     .preset-size small { display: block; font-size: 10px; font-weight: 500; color: #94a3b8; }
     .modal-actions { display: grid; grid-template-columns: 1fr 1.5fr; gap: 10px; }
 
-    /* Generated Reels Record + Online Sync */
-    .history-box {
-      margin-top: 16px;
-      background: #0f172a;
-      border: 1px solid #334155;
-      border-radius: 12px;
-      padding: 14px;
-    }
-    .history-head {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
+    .history-box { margin-top: 16px; background: #0f172a; border: 1px solid #334155; border-radius: 12px; padding: 14px; }
+    .history-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
     .history-title { font-size: 14px; font-weight: 700; color: #38bdf8; }
     .history-actions { display: flex; gap: 6px; flex-wrap: wrap; }
-    .cloud-box {
-      background: #1e293b;
-      border: 1px dashed #475569;
-      border-radius: 10px;
-      padding: 10px;
-      margin-bottom: 10px;
-    }
+    .cloud-box { background: #1e293b; border: 1px dashed #475569; border-radius: 10px; padding: 10px; margin-bottom: 10px; }
     .cloud-status { font-size: 11px; color: #94a3b8; margin-top: 6px; }
     .history-search { margin-bottom: 10px; }
-    .history-item {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 10px;
-      padding: 10px 12px;
-      margin-bottom: 8px;
-      font-size: 12px;
-    }
-    .history-item:last-child { margin-bottom: 0; }
+    .history-item { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; font-size: 12px; }
     .history-main { font-weight: 700; color: #fde68a; }
     .history-meta { color: #94a3b8; font-size: 11px; margin-top: 3px; }
     .history-btns { display: flex; gap: 6px; }
@@ -279,11 +106,7 @@
     .ayah-card { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 12px; margin-bottom: 10px; }
     .ayah-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
     .ayah-title { font-size: 12px; color: #fbbf24; }
-    .ayah-dur {
-      font-size: 11px; font-weight: 600; color: #38bdf8;
-      background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.35);
-      padding: 2px 8px; border-radius: 999px; white-space: nowrap;
-    }
+    .ayah-dur { font-size: 11px; font-weight: 600; color: #38bdf8; background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.35); padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
     .arabic-text { font-family: 'Amiri', serif; font-size: 20px; direction: rtl; text-align: right; margin-bottom: 6px; }
     .urdu-text { font-family: 'Noto Nastaliq Urdu', serif; font-size: 15px; direction: rtl; text-align: right; color: #cbd5e1; }
     .footer-note { margin-top: 14px; font-size: 11px; color: #64748b; text-align: center; }
@@ -293,10 +116,10 @@
   <div class="app-shell">
     <div class="panel">
       <div class="header-row">
-        <h2>Quran Reel Auto-Maker</h2>
+        <h2>Quran Reel & YouTube Video Auto-Maker</h2>
         <button type="button" class="btn-green btn-mini" id="installAppBtn">📲 Install App</button>
       </div>
-      <div class="subtitle">Live Stage Drag + Surah Calligraphy + Audio-Synced Glow + Custom Outro & Logos (#SunKSamajh)</div>
+      <div class="subtitle">Portrait (9:16 Reels/Shorts) + Landscape (16:9 YouTube) + Surah Calligraphy + Outro (#SunKSamajh)</div>
 
       <div class="duration-banner" id="durationBanner">
         <div>Total Selected Time: <strong id="totalDurationText">--:--</strong> <span id="breakdownText" style="color:#94a3b8;font-size:12px;"></span></div>
@@ -305,6 +128,22 @@
 
       <div class="dup-warning" id="dupWarning"></div>
 
+      <div class="outro-box">
+        <div class="outro-title">Video Orientation (Format)</div>
+        <div class="grid-2" style="margin-bottom:0;">
+          <div>
+            <label>Aspect Ratio / Platform</label>
+            <select id="orientationMode" onchange="onOrientationChange()">
+              <option value="portrait" selected>Portrait 9:16 (TikTok / Reels / Shorts)</option>
+              <option value="landscape">Landscape 16:9 (YouTube Video)</option>
+            </select>
+          </div>
+          <div style="display:flex;align-items:flex-end;">
+            <div style="font-size:12px;color:#94a3b8;padding:8px 0;" id="orientationHint">Active Canvas: 1080 × 1920 (Vertical)</div>
+          </div>
+        </div>
+      </div>
+
       <div class="grid-3">
         <div><label id="surahLabel">Surah (1-114)</label><input type="number" id="surah" value="94" min="1" max="114" onchange="syncSurahMeta(); checkDuplicateRange();" oninput="syncSurahMeta(); checkDuplicateRange();"></div>
         <div><label>From Ayah</label><input type="number" id="fromAyah" value="5" min="1" onchange="checkDuplicateRange()" oninput="checkDuplicateRange()"></div>
@@ -312,7 +151,7 @@
       </div>
 
       <div class="grid-2">
-        <div><label>BG Videos (Multiple select kar sakte hain)</label><input type="file" id="bgVideoInput" accept="video/*" multiple></div>
+        <div><label>BG Videos (Multiple)</label><input type="file" id="bgVideoInput" accept="video/*" multiple></div>
         <div><label>Surah Calligraphy PNG/SVG</label><input type="file" id="surahImgInput" accept="image/*"></div>
       </div>
 
@@ -322,99 +161,41 @@
         <button type="button" class="btn-muted btn-mini" onclick="clearPinUrl()">Clear</button>
       </div>
 
-      <div class="drop-zone" id="bgDropZone">
-        Yahan local BG video files drag-and-drop karein (3+ min reel ke liye multiple clips auto-rotate hongi)
-      </div>
-
-      <div class="controls-bar">
-        <span style="font-size:12px;color:#cbd5e1;">Pinterest BG Ideas:</span>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button type="button" class="btn-muted btn-mini" onclick="openPin('dark rain aesthetic 9 16')">Rain</button>
-          <button type="button" class="btn-muted btn-mini" onclick="openPin('mosque night aesthetic video')">Masjid</button>
-          <button type="button" class="btn-muted btn-mini" onclick="openPin('ocean waves dark loop vertical')">Ocean</button>
-          <button type="button" class="btn-muted btn-mini" onclick="openPin('forest mist dark aesthetic video')">Forest</button>
-        </div>
-      </div>
+      <div class="drop-zone" id="bgDropZone">Yahan local BG video files drag-and-drop karein (multiple clips auto-rotate hongi)</div>
 
       <div class="clip-strip" id="clipStrip"></div>
 
       <div class="sliders-box">
-        <div class="outro-title">Audio Mixer, Clarity EQ & Speed (Pitch Same Rahega)</div>
-        <div class="slider-row">
-          <span>Quran Volume</span>
-          <input type="range" id="quranVol" min="0" max="150" step="5" value="100" oninput="syncAudioMix()">
-          <span id="quranVolVal">100%</span>
-        </div>
-        <div class="slider-row">
-          <span>Tarjuma Volume</span>
-          <input type="range" id="urduVol" min="0" max="150" step="5" value="120" oninput="syncAudioMix()">
-          <span id="urduVolVal">120%</span>
-        </div>
-        <div class="slider-row">
-          <span>BG Video Volume</span>
-          <input type="range" id="bgVol" min="0" max="150" step="5" value="0" oninput="syncAudioMix()">
-          <span id="bgVolVal">0%</span>
-        </div>
-        <div class="slider-row">
-          <span>Quran Speed</span>
-          <input type="range" id="quranSpeed" min="0.80" max="1.50" step="0.05" value="1.00" oninput="syncAudioSpeed()">
-          <span id="quranSpeedVal">1.00x</span>
-        </div>
-        <div class="slider-row">
-          <span>Tarjuma Speed</span>
-          <input type="range" id="urduSpeed" min="0.80" max="1.50" step="0.05" value="1.00" oninput="syncAudioSpeed()">
-          <span id="urduSpeedVal">1.00x</span>
-        </div>
+        <div class="outro-title">Audio Mixer & Speed (Pitch Same Rahega)</div>
+        <div class="slider-row"><span>Quran Volume</span><input type="range" id="quranVol" min="0" max="150" step="5" value="100" oninput="syncAudioMix()"><span id="quranVolVal">100%</span></div>
+        <div class="slider-row"><span>Tarjuma Volume</span><input type="range" id="urduVol" min="0" max="150" step="5" value="120" oninput="syncAudioMix()"><span id="urduVolVal">120%</span></div>
+        <div class="slider-row"><span>BG Video Volume</span><input type="range" id="bgVol" min="0" max="150" step="5" value="0" oninput="syncAudioMix()"><span id="bgVolVal">0%</span></div>
+        <div class="slider-row"><span>Quran Speed</span><input type="range" id="quranSpeed" min="0.80" max="1.50" step="0.05" value="1.00" oninput="syncAudioSpeed()"><span id="quranSpeedVal">1.00x</span></div>
+        <div class="slider-row"><span>Tarjuma Speed</span><input type="range" id="urduSpeed" min="0.80" max="1.50" step="0.05" value="1.00" oninput="syncAudioSpeed()"><span id="urduSpeedVal">1.00x</span></div>
       </div>
 
       <div class="outro-box">
         <div class="outro-title">Outro Settings — Walid Ka Naam & Social Accounts</div>
         <div class="grid-2">
-          <div>
-            <label>Walid Ka Naam (Urdu)</label>
-            <input type="text" id="fatherName" value="حاجی محمد یونس" placeholder="مثلاً حاجی محمد یونس" oninput="saveAndDraw()">
-          </div>
-          <div>
-            <label>Watermark</label>
-            <input type="text" id="watermarkText" value="#SunKSamajh" oninput="saveAndDraw()">
-          </div>
+          <div><label>Walid Ka Naam (Urdu)</label><input type="text" id="fatherName" value="حاجی محمد یونس" oninput="saveAndDraw()"></div>
+          <div><label>Watermark</label><input type="text" id="watermarkText" value="#SunKSamajh" oninput="saveAndDraw()"></div>
         </div>
         <div class="grid-2">
-          <div class="social-row">
-            <span class="social-badge" title="TikTok">
-              <svg viewBox="0 0 24 24" fill="#22d3ee"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/></svg>
-            </span>
-            <input type="text" id="socialTiktok" value="#SUNKSAMAJH" oninput="saveAndDraw()">
-          </div>
-          <div class="social-row">
-            <span class="social-badge" title="Facebook">
-              <svg viewBox="0 0 24 24" fill="#3b82f6"><path d="M22 12a10 10 0 1 0-11.56 9.88v-7h-2.4V12h2.4V9.8c0-2.37 1.41-3.68 3.57-3.68 1.03 0 2.11.18 2.11.18v2.33h-1.19c-1.17 0-1.54.73-1.54 1.48V12h2.62l-.42 2.88h-2.2v7A10 10 0 0 0 22 12z"/></svg>
-            </span>
-            <input type="text" id="socialFacebook" value="#SUNKSAMAJH" oninput="saveAndDraw()">
-          </div>
-          <div class="social-row">
-            <span class="social-badge" title="Instagram">
-              <svg viewBox="0 0 24 24" fill="#f472b6"><path d="M7.8 2h8.4C19.4 2 22 4.6 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2zm-.2 2A3.6 3.6 0 0 0 4 7.6v8.8C4 18.39 5.61 20 7.6 20h8.8a3.6 3.6 0 0 0 3.6-3.6V7.6C20 5.61 18.39 4 16.4 4H7.6zm9.65 1.5a1.25 1.25 0 0 1 1.25 1.25A1.25 1.25 0 0 1 17.25 8 1.25 1.25 0 0 1 16 6.75a1.25 1.25 0 0 1 1.25-1.25zM12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5zm0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/></svg>
-            </span>
-            <input type="text" id="socialInstagram" value="#SUNKSAMAJH" oninput="saveAndDraw()">
-          </div>
-          <div class="social-row">
-            <span class="social-badge" title="YouTube">
-              <svg viewBox="0 0 24 24" fill="#ef4444"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>
-            </span>
-            <input type="text" id="socialYoutube" value="#SUNKSAMAJH" oninput="saveAndDraw()">
-          </div>
+          <div class="social-row"><span class="social-badge">TT</span><input type="text" id="socialTiktok" value="#SUNKSAMAJH" oninput="saveAndDraw()"></div>
+          <div class="social-row"><span class="social-badge">FB</span><input type="text" id="socialFacebook" value="#SUNKSAMAJH" oninput="saveAndDraw()"></div>
+          <div class="social-row"><span class="social-badge">IG</span><input type="text" id="socialInstagram" value="#SUNKSAMAJH" oninput="saveAndDraw()"></div>
+          <div class="social-row"><span class="social-badge">YT</span><input type="text" id="socialYoutube" value="#SUNKSAMAJH" oninput="saveAndDraw()"></div>
         </div>
       </div>
 
       <div class="controls-bar">
         <div class="controls-left">
-          <label><input type="checkbox" id="withoutTranslation" onchange="onTranslationModeChange(); checkDuplicateRange();"> Without Translation (Sirf Tilawat)</label>
-          <label><input type="checkbox" id="glowEnabled" checked onchange="drawStage()"> Audio-Synced Glow</label>
-          <label><input type="checkbox" id="outroEnabled" checked onchange="updateTotalDurationBanner(); drawStage()"> Auto Sadqa-e-Jariya Outro</label>
-          <label><input type="checkbox" id="urduClarityEq" checked onchange="savePrefs()"> Urdu Clarity EQ</label>
-          <label><input type="checkbox" id="colorizeSurahPng" checked onchange="drawStage()"> Colorize Surah PNG</label>
-          <label><input type="checkbox" id="refAutoPos" checked onchange="syncLayoutFromSliders()"> Ref Auto (PNG ke neechay)</label>
+          <label><input type="checkbox" id="withoutTranslation" onchange="onTranslationModeChange(); checkDuplicateRange();"> Sirf Tilawat</label>
+          <label><input type="checkbox" id="glowEnabled" checked onchange="drawStage()"> Glow</label>
+          <label><input type="checkbox" id="outroEnabled" checked onchange="updateTotalDurationBanner(); drawStage()"> Outro</label>
+          <label><input type="checkbox" id="urduClarityEq" checked onchange="savePrefs()"> Urdu EQ</label>
+          <label><input type="checkbox" id="colorizeSurahPng" checked onchange="drawStage()"> Colorize PNG</label>
+          <label><input type="checkbox" id="refAutoPos" checked onchange="syncLayoutFromSliders()"> Ref Auto</label>
           <label>Glow: <input type="color" id="glowColor" value="#fbbf24" onchange="drawStage()"></label>
         </div>
       </div>
@@ -422,11 +203,11 @@
       <div class="sliders-box">
         <div class="slider-row"><span>Clip Rotate (s)</span><input type="range" id="clipRotateSec" min="10" max="60" step="2" value="28" oninput="updateClipRotateLabel()"><span id="clipRotateVal">28s</span></div>
         <div class="slider-row"><span>Surah Scale</span><input type="range" id="surahScale" min="0.40" max="2.20" step="0.05" value="1.00" oninput="syncLayoutFromSliders()"><span id="surahScaleVal">1.00x</span></div>
-        <div class="slider-row"><span>Surah Y</span><input type="range" id="surahY" min="110" max="1500" value="225" oninput="syncLayoutFromSliders()"><span id="surahYVal">225</span></div>
-        <div class="slider-row"><span>Ref Y (Ayah Tag)</span><input type="range" id="refY" min="140" max="1650" value="415" oninput="onManualRefSlider()"><span id="refYVal">415</span></div>
-        <div class="slider-row"><span>Arabic Y</span><input type="range" id="arabicY" min="250" max="1550" value="620" oninput="syncLayoutFromSliders()"><span id="arabicYVal">620</span></div>
-        <div class="slider-row"><span>Urdu Y</span><input type="range" id="urduY" min="420" max="1720" value="1060" oninput="syncLayoutFromSliders()"><span id="urduYVal">1060</span></div>
-        <div class="slider-row"><span>Font Scale</span><input type="range" id="fontScale" min="0.7" max="1.35" step="0.05" value="1" oninput="syncLayoutFromSliders()"><span id="fontScaleVal">1.00x</span></div>
+        <div class="slider-row"><span>Surah Y</span><input type="range" id="surahY" min="60" max="1500" value="225" oninput="syncLayoutFromSliders()"><span id="surahYVal">225</span></div>
+        <div class="slider-row"><span>Ref Y</span><input type="range" id="refY" min="90" max="1650" value="415" oninput="onManualRefSlider()"><span id="refYVal">415</span></div>
+        <div class="slider-row"><span>Arabic Y</span><input type="range" id="arabicY" min="160" max="1550" value="620" oninput="syncLayoutFromSliders()"><span id="arabicYVal">620</span></div>
+        <div class="slider-row"><span>Urdu Y</span><input type="range" id="urduY" min="260" max="1720" value="1060" oninput="syncLayoutFromSliders()"><span id="urduYVal">1060</span></div>
+        <div class="slider-row"><span>Font Scale</span><input type="range" id="fontScale" min="0.60" max="1.35" step="0.05" value="1" oninput="syncLayoutFromSliders()"><span id="fontScaleVal">1.00x</span></div>
       </div>
 
       <button id="genBtn" onclick="fetchData()">1. Ayat & Audio Load Karein</button>
@@ -435,39 +216,26 @@
         <button type="button" class="btn-gold" id="renderBtn" onclick="openExportModal()" disabled>🎬 Export</button>
         <button type="button" class="btn-muted" onclick="resetLayout()">Reset</button>
       </div>
-
       <div class="status" id="status"></div>
 
       <div class="history-box">
         <div class="history-head">
-          <div class="history-title" id="historyTitle">Generated Reels Record (0)</div>
+          <div class="history-title" id="historyTitle">Generated Videos Record (0)</div>
           <div class="history-actions">
-            <button type="button" class="btn-muted btn-mini" onclick="pullCloudHistory()">☁ Pull Cloud</button>
-            <button type="button" class="btn-muted btn-mini" onclick="pushCloudHistory()">☁ Push Cloud</button>
-            <button type="button" class="btn-muted btn-mini" onclick="exportHistoryJson()">Backup JSON</button>
-            <button type="button" class="btn-muted btn-mini" onclick="document.getElementById('importHistoryFile').click()">Restore JSON</button>
-            <input type="file" id="importHistoryFile" accept=".json,application/json" style="display:none" onchange="importHistoryJson(this.files[0])">
-            <button type="button" class="btn-muted btn-mini" onclick="clearReelHistory()">Clear All</button>
+            <button type="button" class="btn-muted btn-mini" onclick="pullCloudHistory()">☁ Pull</button>
+            <button type="button" class="btn-muted btn-mini" onclick="pushCloudHistory()">☁ Push</button>
+            <button type="button" class="btn-muted btn-mini" onclick="exportHistoryJson()">Backup</button>
+            <button type="button" class="btn-muted btn-mini" onclick="clearReelHistory()">Clear</button>
           </div>
         </div>
-
         <div class="cloud-box">
           <div class="grid-2" style="margin-bottom:0;">
-            <div>
-              <label>JSONBin Bin ID (Online Sync)</label>
-              <input type="text" id="cloudBinId" placeholder="e.g. 6766..." oninput="saveCloudConfig()">
-            </div>
-            <div>
-              <label>JSONBin X-Master-Key</label>
-              <input type="password" id="cloudApiKey" placeholder="$2a$10$..." oninput="saveCloudConfig()">
-            </div>
+            <div><label>JSONBin Bin ID</label><input type="text" id="cloudBinId" oninput="saveCloudConfig()"></div>
+            <div><label>JSONBin X-Master-Key</label><input type="password" id="cloudApiKey" oninput="saveCloudConfig()"></div>
           </div>
-          <div class="cloud-status" id="cloudStatus">Local mode active (2 seeded reels included). JSONBin keys daal kar online sync karein.</div>
+          <div class="cloud-status" id="cloudStatus">Local mode active (2 seeded reels included).</div>
         </div>
-
-        <div class="history-search">
-          <input type="text" id="historySearch" placeholder="Surah, ayah ya date se record search karein..." oninput="renderReelHistory()">
-        </div>
+        <div class="history-search"><input type="text" id="historySearch" placeholder="Search record..." oninput="renderReelHistory()"></div>
         <div id="historyList"></div>
       </div>
 
@@ -476,10 +244,11 @@
     </div>
 
     <div class="panel stage-panel">
-      <div class="stage-hint">Live 9:16 Stage — Handles drag karke Surah, Ref, Arabic aur Urdu ki jagah set karein</div>
+      <div class="stage-hint" id="stageHint">Live 9:16 Stage</div>
       <div class="stage-actions">
         <button type="button" class="btn-muted btn-mini" onclick="toggleStageMode('ayah')">Ayah View</button>
         <button type="button" class="btn-muted btn-mini" onclick="toggleStageMode('outro')">Outro View</button>
+        <button type="button" class="btn-muted btn-mini" onclick="quickFlipOrientation()">⇄ Flip 9:16 / 16:9</button>
       </div>
       <div class="stage-frame" id="stageFrame">
         <canvas id="stageCanvas" width="1080" height="1920"></canvas>
@@ -489,629 +258,125 @@
         <div class="drag-chip" id="chipUrdu" data-target="urduY">↕ Urdu</div>
       </div>
       <video id="reelPreview" controls playsinline></video>
-      <div><a id="downloadReel" class="dl-link" download="SunKSamajh_Reel.mp4">⬇ Reel Download Karein</a></div>
+      <div><a id="downloadReel" class="dl-link" download="SunKSamajh_Video.mp4">⬇ Video Download Karein</a></div>
     </div>
   </div>
 
   <div class="modal-backdrop" id="exportModal" onclick="if(event.target===this) closeExportModal()">
     <div class="modal-card">
       <div class="modal-head">
-        <h3>🎬 Export Quality & Platform Preset</h3>
+        <h3>🎬 Export Quality Preset</h3>
         <button type="button" class="btn-muted btn-mini" onclick="closeExportModal()">✕</button>
       </div>
-      <div class="modal-sub" id="exportModalMeta">Reel Duration: --:-- • Universal MP4 (H.264 + AAC) — TikTok, YouTube Shorts, Instagram & WhatsApp Ready</div>
+      <div class="modal-sub" id="exportModalMeta">Duration: --:--</div>
       <div class="preset-list" id="exportPresetList"></div>
       <div class="modal-actions">
         <button type="button" class="btn-muted" onclick="closeExportModal()">Cancel</button>
-        <button type="button" class="btn-gold" id="confirmExportBtn" onclick="confirmAndRenderReel()">🚀 Start High-Quality Export</button>
+        <button type="button" class="btn-gold" onclick="confirmAndRenderReel()">🚀 Start Export</button>
       </div>
     </div>
   </div>
 
   <script>
-    const W = 1080, H = 1920;
-    const OUTRO_DURATION = 5.0;
-    const GAP_AR_UR = 0.4;
-    const GAP_NEXT_AYAH = 0.5;
-    const STORAGE_KEY = 'sunksamajh_reel_prefs_v8';
+    let W = 1080, H = 1920;
+    const OUTRO_DURATION = 5.0, GAP_AR_UR = 0.4, GAP_NEXT_AYAH = 0.5;
+    const STORAGE_KEY = 'sunksamajh_reel_prefs_v9';
     const HISTORY_KEY = 'sunksamajh_generated_reels_v1';
     const CLOUD_CFG_KEY = 'sunksamajh_cloud_sync_v1';
-    const DEFAULT_FATHER_NAME = 'حاجی محمد یونس';
     const SEEDED_REELS = [
-      {
-        id: 'seed_fatiha_1_7',
-        surah: 1,
-        surahName: 'Al-Fatiha',
-        fromAyah: 1,
-        toAyah: 7,
-        withoutTranslation: false,
-        presetLabel: 'Previous Record',
-        durationText: '--:--',
-        sizeText: 'Completed',
-        filename: 'Surah_Fatiha_1_7_Urdu.mp4',
-        createdAt: 'Already Completed'
-      },
-      {
-        id: 'seed_baqarah_1_10',
-        surah: 2,
-        surahName: 'Al-Baqarah',
-        fromAyah: 1,
-        toAyah: 10,
-        withoutTranslation: false,
-        presetLabel: 'Previous Record',
-        durationText: '--:--',
-        sizeText: 'Completed',
-        filename: 'Surah_Baqarah_1_10_Urdu.mp4',
-        createdAt: 'Already Completed'
-      }
+      { id: 'seed_fatiha_1_7', surah: 1, surahName: 'Al-Fatiha', fromAyah: 1, toAyah: 7, withoutTranslation: false, presetLabel: 'Portrait 9:16', durationText: '--:--', sizeText: 'Completed', createdAt: 'Already Completed' },
+      { id: 'seed_baqarah_1_10', surah: 2, surahName: 'Al-Baqarah', fromAyah: 1, toAyah: 10, withoutTranslation: false, presetLabel: 'Portrait 9:16', durationText: '--:--', sizeText: 'Completed', createdAt: 'Already Completed' }
     ];
     const stageCanvas = document.getElementById('stageCanvas');
     const stageCtx = stageCanvas.getContext('2d');
 
-    let ayahsData = [];
-    let reelHistory = [];
-    let cloudConfig = { binId: '', apiKey: '' };
-    let previewIndex = 0;
-    let previewMode = 'ar';
-    let stageView = 'ayah';
-    let bgClips = [];
-    let activeClipIdx = -1;
-    let bgVideoEl = null;
-    let surahImgEl = null;
-    let tintedSurahCanvas = null;
-    let tintedSurahColor = '';
-    let activePreviewAudio = null;
-    let previewSessionId = 0;
-    let isPreviewPlaying = false;
-    let previewSleepTimer = null;
-    let previewSleepResolve = null;
-    let surahMetaCache = {};
-    let surahMetaTimer = null;
+    let ayahsData = [], reelHistory = [], cloudConfig = { binId: '', apiKey: '' };
+    let previewIndex = 0, previewMode = 'ar', stageView = 'ayah';
+    let bgClips = [], activeClipIdx = -1, bgVideoEl = null, surahImgEl = null, tintedSurahCanvas = null, tintedSurahColor = '';
+    let activePreviewAudio = null, previewSessionId = 0, isPreviewPlaying = false, previewSleepTimer = null, previewSleepResolve = null;
+    let surahMetaCache = {}, surahMetaTimer = null;
 
-    const layout = { surahY: 225, refY: 415, arabicY: 620, urduY: 1060, fontScale: 1, surahScale: 1 };
+    const layoutPresets = {
+      portrait: { surahY: 225, refY: 415, arabicY: 620, urduY: 1060, fontScale: 1.0, surahScale: 1.0 },
+      landscape: { surahY: 135, refY: 245, arabicY: 415, urduY: 705, fontScale: 0.80, surahScale: 0.82 }
+    };
+    const layout = { ...layoutPresets.portrait };
     const audioMix = { quran: 1.0, urdu: 1.2, bg: 0.0 };
     const audioSpeed = { quran: 1.0, urdu: 1.0 };
+    let selectedExportPresetId = 'yt_tt_max';
 
-    function setCloudStatus(msg, isError = false) {
-      const el = document.getElementById('cloudStatus');
-      if (!el) return;
-      el.textContent = msg;
-      el.style.color = isError ? '#f87171' : '#34d399';
+    const PRESETS_BY_MODE = {
+      portrait: [
+        { id: 'yt_tt_max', title: 'TikTok & Shorts MAX', badge: '1080p 60fps', badgeClass: 'max', desc: '1080×1920 • 16 Mbps', width: 1080, height: 1920, fps: 60, videoBitsPerSecond: 16_000_000, audioBitsPerSecond: 256_000 },
+        { id: 'hd_high', title: 'High Quality Reel', badge: '1080p 30fps', badgeClass: '', desc: '1080×1920 • 10 Mbps', width: 1080, height: 1920, fps: 30, videoBitsPerSecond: 10_000_000, audioBitsPerSecond: 192_000 },
+        { id: 'balanced_720', title: 'Balanced Social', badge: '720p', badgeClass: '', desc: '720×1280 • 5 Mbps', width: 720, height: 1280, fps: 30, videoBitsPerSecond: 5_000_000, audioBitsPerSecond: 160_000 }
+      ],
+      landscape: [
+        { id: 'yt_land_max', title: 'YouTube 1080p MAX', badge: '1080p 60fps', badgeClass: 'max', desc: '1920×1080 • 18 Mbps', width: 1920, height: 1080, fps: 60, videoBitsPerSecond: 18_000_000, audioBitsPerSecond: 256_000 },
+        { id: 'yt_land_hd', title: 'YouTube Standard HD', badge: '1080p 30fps', badgeClass: '', desc: '1920×1080 • 12 Mbps', width: 1920, height: 1080, fps: 30, videoBitsPerSecond: 12_000_000, audioBitsPerSecond: 192_000 },
+        { id: 'yt_land_720', title: 'YouTube 720p', badge: '720p', badgeClass: '', desc: '1280×720 • 6 Mbps', width: 1280, height: 720, fps: 30, videoBitsPerSecond: 6_000_000, audioBitsPerSecond: 160_000 }
+      ]
+    };
+
+    function isLandscape() { return document.getElementById('orientationMode')?.value === 'landscape'; }
+    function getPresets() { return PRESETS_BY_MODE[isLandscape() ? 'landscape' : 'portrait']; }
+
+    function applyOrientationCanvas() {
+      const land = isLandscape();
+      W = land ? 1920 : 1080; H = land ? 1080 : 1920;
+      stageCanvas.width = W; stageCanvas.height = H;
+      document.getElementById('stageFrame').classList.toggle('landscape-stage', land);
+      document.getElementById('reelPreview').classList.toggle('landscape-vid', land);
+      document.getElementById('orientationHint').textContent = land ? 'Active Canvas: 1920 × 1080 (YouTube)' : 'Active Canvas: 1080 × 1920 (Vertical)';
+      document.getElementById('stageHint').textContent = land ? 'Live 16:9 YouTube Stage' : 'Live 9:16 Stage';
     }
 
-    function loadCloudConfig() {
-      try {
-        const raw = localStorage.getItem(CLOUD_CFG_KEY);
-        if (raw) cloudConfig = JSON.parse(raw);
-      } catch {}
-      document.getElementById('cloudBinId').value = cloudConfig.binId || '';
-      document.getElementById('cloudApiKey').value = cloudConfig.apiKey || '';
+    function onOrientationChange() {
+      const mode = isLandscape() ? 'landscape' : 'portrait';
+      applyOrientationCanvas();
+      Object.assign(layout, layoutPresets[mode]);
+      document.getElementById('surahScale').value = layout.surahScale;
+      document.getElementById('surahY').value = layout.surahY;
+      document.getElementById('arabicY').value = layout.arabicY;
+      document.getElementById('urduY').value = layout.urduY;
+      document.getElementById('fontScale').value = layout.fontScale;
+      if (document.getElementById('refAutoPos').checked) layout.refY = computeAutoRefY();
+      document.getElementById('refY').value = layout.refY;
+      selectedExportPresetId = getPresets()[0].id;
+      updateChipsAndLabels(); savePrefs(); drawStage();
     }
 
-    function saveCloudConfig() {
-      cloudConfig = {
-        binId: (document.getElementById('cloudBinId').value || '').trim(),
-        apiKey: (document.getElementById('cloudApiKey').value || '').trim()
-      };
-      try { localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cloudConfig)); } catch {}
-    }
-
-    function mergeHistoryLists(existing, incoming) {
-      const map = new Map();
-      for (const item of [...incoming, ...existing]) {
-        if (!item) continue;
-        const key = item.id || `${item.surah}_${item.fromAyah}_${item.toAyah}_${item.withoutTranslation}_${item.createdAt}`;
-        if (!map.has(key)) map.set(key, item);
-      }
-      return Array.from(map.values()).slice(0, 300);
-    }
-
-    async function pullCloudHistory(silent = false) {
-      saveCloudConfig();
-      if (!cloudConfig.binId || !cloudConfig.apiKey) {
-        if (!silent) setCloudStatus('Pehle Bin ID aur X-Master-Key daalein.', true);
-        return;
-      }
-      try {
-        const res = await fetch(`https://api.jsonbin.io/v3/b/${encodeURIComponent(cloudConfig.binId)}/latest`, {
-          headers: { 'X-Master-Key': cloudConfig.apiKey }
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        const remoteList = Array.isArray(data.record)
-          ? data.record
-          : (Array.isArray(data.record?.reels) ? data.record.reels : []);
-        reelHistory = mergeHistoryLists(reelHistory, remoteList);
-        saveReelHistory();
-        renderReelHistory();
-        checkDuplicateRange();
-        setCloudStatus(`Cloud synced: ${reelHistory.length} records available.`);
-      } catch (err) {
-        if (!silent) setCloudStatus(`Cloud pull failed: ${err.message}`, true);
-      }
-    }
-
-    async function pushCloudHistory(silent = false) {
-      saveCloudConfig();
-      if (!cloudConfig.binId || !cloudConfig.apiKey) {
-        if (!silent) setCloudStatus('Local save hua. Online sync ke liye Bin ID & Key daalein.', true);
-        return;
-      }
-      try {
-        const res = await fetch(`https://api.jsonbin.io/v3/b/${encodeURIComponent(cloudConfig.binId)}`, {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Master-Key': cloudConfig.apiKey
-          },
-          body: JSON.stringify(reelHistory)
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        setCloudStatus(`Cloud updated (${reelHistory.length} records) • ${new Date().toLocaleTimeString()}`);
-      } catch (err) {
-        if (!silent) setCloudStatus(`Cloud push failed: ${err.message}`, true);
-      }
-    }
-
-    function loadReelHistory() {
-      loadCloudConfig();
-      try {
-        const raw = localStorage.getItem(HISTORY_KEY);
-        const parsed = raw ? JSON.parse(raw) : [];
-        reelHistory = mergeHistoryLists(Array.isArray(parsed) ? parsed : [], SEEDED_REELS);
-      } catch {
-        reelHistory = [...SEEDED_REELS];
-      }
-      saveReelHistory();
-      renderReelHistory();
-      checkDuplicateRange();
-      if (cloudConfig.binId && cloudConfig.apiKey) {
-        pullCloudHistory(true);
-      }
-    }
-
-    function saveReelHistory() {
-      try {
-        localStorage.setItem(HISTORY_KEY, JSON.stringify(reelHistory));
-      } catch {}
-    }
-
-    function recordGeneratedReel(entry) {
-      reelHistory = mergeHistoryLists([entry], reelHistory);
-      saveReelHistory();
-      renderReelHistory();
-      checkDuplicateRange();
-      pushCloudHistory(true);
-    }
-
-    function findDuplicateReels(surah, fromAyah, toAyah, withoutTranslation) {
-      return reelHistory.filter(rec =>
-        Number(rec.surah) === Number(surah) &&
-        Number(rec.fromAyah) === Number(fromAyah) &&
-        Number(rec.toAyah) === Number(toAyah) &&
-        Boolean(rec.withoutTranslation) === Boolean(withoutTranslation)
-      );
-    }
-
-    function checkDuplicateRange() {
-      const box = document.getElementById('dupWarning');
-      if (!box) return;
-      const surah = parseInt(document.getElementById('surah').value, 10);
-      const fromA = parseInt(document.getElementById('fromAyah').value, 10);
-      const toA = parseInt(document.getElementById('toAyah').value, 10);
-      const noTr = isWithoutTranslation();
-
-      if (isNaN(surah) || isNaN(fromA) || isNaN(toA)) {
-        box.classList.remove('show');
-        return;
-      }
-
-      const matches = findDuplicateReels(surah, fromA, toA, noTr);
-      if (matches.length) {
-        const latest = matches[0];
-        box.innerHTML = `⚠️ <strong>Duplicate Alert:</strong> Surah ${surah} (${fromA}-${toA}) ki reel pehle <strong>${matches.length}</strong> baar ban chuki hai (aakhri baar: ${latest.createdAt} • ${latest.presetLabel}).`;
-        box.classList.add('show');
-      } else {
-        box.classList.remove('show');
-      }
-    }
-
-    function applyHistoryRange(id) {
-      const rec = reelHistory.find(r => r.id === id);
-      if (!rec) return;
-      document.getElementById('surah').value = rec.surah;
-      document.getElementById('fromAyah').value = rec.fromAyah;
-      document.getElementById('toAyah').value = rec.toAyah;
-      document.getElementById('withoutTranslation').checked = Boolean(rec.withoutTranslation);
-      onTranslationModeChange();
-      syncSurahMeta();
-      checkDuplicateRange();
-      document.getElementById('status').textContent = `Record loaded: Surah ${rec.surah} (${rec.fromAyah}-${rec.toAyah})`;
-    }
-
-    function deleteHistoryItem(id) {
-      reelHistory = reelHistory.filter(r => r.id !== id);
-      saveReelHistory();
-      renderReelHistory();
-      checkDuplicateRange();
-      pushCloudHistory(true);
-    }
-
-    function clearReelHistory() {
-      if (!reelHistory.length) return;
-      reelHistory = [];
-      saveReelHistory();
-      renderReelHistory();
-      checkDuplicateRange();
-      pushCloudHistory(true);
-    }
-
-    function exportHistoryJson() {
-      const blob = new Blob([JSON.stringify(reelHistory, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `SunKSamajh_Reels_Record_${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }
-
-    async function importHistoryJson(file) {
-      if (!file) return;
-      try {
-        const text = await file.text();
-        const parsed = JSON.parse(text);
-        if (!Array.isArray(parsed)) throw new Error('Invalid JSON array');
-        reelHistory = mergeHistoryLists(reelHistory, parsed);
-        saveReelHistory();
-        renderReelHistory();
-        checkDuplicateRange();
-        setCloudStatus(`Imported ${parsed.length} records.`);
-        pushCloudHistory(true);
-      } catch (err) {
-        setCloudStatus(`JSON restore failed: ${err.message}`, true);
-      }
-      document.getElementById('importHistoryFile').value = '';
-    }
-
-    function renderReelHistory() {
-      const list = document.getElementById('historyList');
-      const title = document.getElementById('historyTitle');
-      const q = (document.getElementById('historySearch')?.value || '').trim().toLowerCase();
-
-      const filtered = reelHistory.filter(r => {
-        if (!q) return true;
-        return [r.surahName, r.surah, r.fromAyah, r.toAyah, r.presetLabel, r.createdAt]
-          .some(v => String(v || '').toLowerCase().includes(q));
-      });
-
-      title.textContent = `Generated Reels Record (${reelHistory.length})`;
-      if (!filtered.length) {
-        list.innerHTML = `<div class="history-meta">${reelHistory.length ? 'Search se koi record nahi mila.' : 'Abhi tak koi reel export record nahi hui.'}</div>`;
-        return;
-      }
-
-      list.innerHTML = filtered.map(r => `
-        <div class="history-item">
-          <div>
-            <div class="history-main">Surah ${r.surah}${r.surahName ? ` (${r.surahName})` : ''} • Ayah ${r.fromAyah}–${r.toAyah}</div>
-            <div class="history-meta">${r.withoutTranslation ? 'Sirf Tilawat' : 'Tilawat + Tarjuma'} • ${r.presetLabel} • ${r.durationText} • ${r.sizeText} • ${r.createdAt}</div>
-          </div>
-          <div class="history-btns">
-            <button type="button" class="btn-muted btn-mini" onclick="applyHistoryRange('${r.id}')">Load</button>
-            <button type="button" class="btn-muted btn-mini" onclick="deleteHistoryItem('${r.id}')">✕</button>
-          </div>
-        </div>
-      `).join('');
-    }
-
-    function setPreviewButtonState(playing) {
-      const btn = document.getElementById('playBtn');
-      if (!btn) return;
-      isPreviewPlaying = playing;
-      if (playing) {
-        btn.textContent = '⏹ Stop';
-        btn.classList.remove('btn-green');
-        btn.classList.add('btn-stop');
-      } else {
-        btn.textContent = '▶ Preview';
-        btn.classList.remove('btn-stop');
-        btn.classList.add('btn-green');
-      }
-    }
-
-    function stopPreview(statusMessage = 'Preview stopped.') {
-      previewSessionId += 1;
-
-      if (previewSleepTimer) {
-        clearTimeout(previewSleepTimer);
-        previewSleepTimer = null;
-      }
-      if (previewSleepResolve) {
-        const resolveFn = previewSleepResolve;
-        previewSleepResolve = null;
-        resolveFn();
-      }
-
-      if (activePreviewAudio) {
-        const aud = activePreviewAudio;
-        activePreviewAudio = null;
-        aud.onended = null;
-        aud.onerror = null;
-        try {
-          aud.pause();
-          aud.currentTime = 0;
-          aud.removeAttribute('src');
-          aud.load();
-        } catch {}
-      }
-
-      setPreviewButtonState(false);
-      stageView = 'ayah';
-      drawStage();
-      if (statusMessage) {
-        document.getElementById('status').textContent = statusMessage;
-      }
-    }
-
-    function togglePreview() {
-      if (!ayahsData.length) return;
-      if (isPreviewPlaying) {
-        stopPreview('Preview stopped.');
-      } else {
-        playSequence();
-      }
-    }
-
-    const logoImgs = {};
-    function initLogos() {
-      const defs = {
-        tiktok: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#22d3ee"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/></svg>`,
-        facebook: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#3b82f6"><path d="M22 12a10 10 0 1 0-11.56 9.88v-7h-2.4V12h2.4V9.8c0-2.37 1.41-3.68 3.57-3.68 1.03 0 2.11.18 2.11.18v2.33h-1.19c-1.17 0-1.54.73-1.54 1.48V12h2.62l-.42 2.88h-2.2v7A10 10 0 0 0 22 12z"/></svg>`,
-        instagram: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#f472b6"><path d="M7.8 2h8.4C19.4 2 22 4.6 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2zm-.2 2A3.6 3.6 0 0 0 4 7.6v8.8C4 18.39 5.61 20 7.6 20h8.8a3.6 3.6 0 0 0 3.6-3.6V7.6C20 5.61 18.39 4 16.4 4H7.6zm9.65 1.5a1.25 1.25 0 0 1 1.25 1.25A1.25 1.25 0 0 1 17.25 8 1.25 1.25 0 0 1 16 6.75a1.25 1.25 0 0 1 1.25-1.25zM12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5zm0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/></svg>`,
-        youtube: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#ef4444"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>`
-      };
-      for (const [k, svg] of Object.entries(defs)) {
-        const img = new Image();
-        img.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
-        img.onload = () => drawStage();
-        logoImgs[k] = img;
-      }
-    }
-
-    function computeAutoRefY() {
-      if (surahImgEl && surahImgEl.naturalWidth) {
-        const baseW = 540 * layout.surahScale;
-        const baseH = 180 * layout.surahScale;
-        const ratio = Math.min(baseW / surahImgEl.naturalWidth, baseH / surahImgEl.naturalHeight);
-        const ih = surahImgEl.naturalHeight * ratio;
-        return Math.round(layout.surahY - ih / 2 + ih + 52);
-      }
-      return Math.round(layout.surahY + Math.max(68, 52 * layout.surahScale));
-    }
-
-    function onManualRefSlider() {
-      document.getElementById('refAutoPos').checked = false;
-      layout.refY = Number(document.getElementById('refY').value);
-      updateChipsAndLabels();
-      savePrefs();
-      drawStage();
-    }
-
-    async function syncSurahMeta() {
-      const s = parseInt(document.getElementById('surah').value, 10);
-      const surahLabel = document.getElementById('surahLabel');
-      const toAyahEl = document.getElementById('toAyah');
-      const toAyahLabel = document.getElementById('toAyahLabel');
-      if (isNaN(s) || s < 1 || s > 114) {
-        surahLabel.textContent = 'Surah (1-114)';
-        return;
-      }
-      clearTimeout(surahMetaTimer);
-      surahMetaTimer = setTimeout(async () => {
-        try {
-          if (!surahMetaCache[s]) {
-            const res = await fetch(`https://api.alquran.cloud/v1/surah/${s}`);
-            const json = await res.json();
-            if (json.code === 200 && json.data) {
-              surahMetaCache[s] = {
-                count: json.data.numberOfAyahs,
-                name: json.data.englishName
-              };
-            }
-          }
-          const meta = surahMetaCache[s];
-          if (meta) {
-            surahLabel.textContent = `Surah (${meta.count} Ayat)`;
-            toAyahEl.max = meta.count;
-            toAyahLabel.textContent = `To Ayah (max ${meta.count})`;
-            if (parseInt(toAyahEl.value, 10) > meta.count) {
-              toAyahEl.value = meta.count;
-            }
-          }
-        } catch {}
-      }, 220);
-    }
-
-    function getTintedSurahSource(color) {
-      if (!surahImgEl || !surahImgEl.naturalWidth) return null;
-      if (!document.getElementById('colorizeSurahPng').checked) return surahImgEl;
-
-      const tintHex = color || '#fde68a';
-      if (tintedSurahCanvas && tintedSurahColor === tintHex) return tintedSurahCanvas;
-
-      const c = document.createElement('canvas');
-      c.width = surahImgEl.naturalWidth;
-      c.height = surahImgEl.naturalHeight;
-      const tctx = c.getContext('2d');
-      tctx.drawImage(surahImgEl, 0, 0);
-      tctx.globalCompositeOperation = 'source-in';
-      tctx.fillStyle = tintHex;
-      tctx.fillRect(0, 0, c.width, c.height);
-
-      tintedSurahCanvas = c;
-      tintedSurahColor = tintHex;
-      return tintedSurahCanvas;
-    }
-
-    function isWithoutTranslation() {
-      return document.getElementById('withoutTranslation').checked;
-    }
-
-    function onTranslationModeChange() {
-      const noTr = isWithoutTranslation();
-      document.getElementById('chipUrdu').style.display = noTr ? 'none' : '';
-      if (ayahsData.length) {
-        renderAyahCards();
-        updateTotalDurationBanner();
-      }
-      savePrefs();
-      drawStage();
-    }
-
-    function formatTime(sec) {
-      if (!isFinite(sec) || sec <= 0) return '0:00';
-      const s = Math.round(sec);
-      const mins = Math.floor(s / 60);
-      const rem = s % 60;
-      return `${mins}:${String(rem).padStart(2, '0')}`;
-    }
-
-    function computeAyahDuration(item) {
-      const ar = (item.arDur || 0) / (audioSpeed.quran || 1);
-      if (isWithoutTranslation()) {
-        return ar + GAP_NEXT_AYAH;
-      }
-      const ur = (item.urDur || 0) / (audioSpeed.urdu || 1);
-      return ar + ur + GAP_AR_UR + GAP_NEXT_AYAH;
-    }
-
-    function renderAyahCards() {
-      const results = document.getElementById('results');
-      const noTr = isWithoutTranslation();
-      results.innerHTML = '';
-      ayahsData.forEach((item, idx) => {
-        const arEff = item.arDur ? (item.arDur / audioSpeed.quran).toFixed(1) + 's' : '?';
-        const urEff = item.urDur ? (item.urDur / audioSpeed.urdu).toFixed(1) + 's' : '?';
-        const durLabel = noTr
-          ? `${formatTime(computeAyahDuration(item))} (AR ${arEff} only)`
-          : `${formatTime(computeAyahDuration(item))} (AR ${arEff} + UR ${urEff})`;
-        const card = document.createElement('div');
-        card.className = 'ayah-card'; card.style.cursor = 'pointer';
-        const urHtml = noTr ? '' : `<div class="urdu-text">${item.urText}</div>`;
-        card.innerHTML = `<div class="ayah-head"><div class="ayah-title">${item.ref}</div><div class="ayah-dur">⏱ ${durLabel}</div></div><div class="arabic-text">${item.arText}</div>${urHtml}`;
-        card.onclick = () => { stageView = 'ayah'; previewIndex = idx; drawStage(); };
-        results.appendChild(card);
-      });
-    }
-
-    function getTotalBgPlayDuration() {
-      const fallback = Math.max(1, Number(document.getElementById('clipRotateSec').value) || 28);
-      return bgClips.reduce((sum, c) => sum + (Number(c.playDur) > 0 ? Number(c.playDur) : fallback), 0);
-    }
-
-    function getTotalBgActualDuration() {
-      return bgClips.reduce((sum, c) => sum + (Number(c.actualDur) > 0 ? Number(c.actualDur) : 0), 0);
-    }
-
-    function updateTotalDurationBanner() {
-      const totalEl = document.getElementById('totalDurationText');
-      const breakEl = document.getElementById('breakdownText');
-      const clipsEl = document.getElementById('clipsNeededText');
-      const bgCycleSec = getTotalBgPlayDuration();
-      const bgActualSec = getTotalBgActualDuration();
-      const bgSummary = bgClips.length
-        ? `${bgClips.length} BG (${formatTime(bgActualSec)} raw / ${formatTime(bgCycleSec)} cycle)`
-        : '0 BG loaded';
-
-      if (!ayahsData.length) {
-        totalEl.textContent = '--:--';
-        breakEl.textContent = '';
-        clipsEl.textContent = bgSummary;
-        return;
-      }
-      const ayahsSec = ayahsData.reduce((acc, it) => acc + computeAyahDuration(it), 0);
-      const outroSec = document.getElementById('outroEnabled').checked ? OUTRO_DURATION : 0;
-      const totalSec = ayahsSec + outroSec;
-      totalEl.textContent = formatTime(totalSec);
-      const modeTag = isWithoutTranslation() ? 'sirf tilawat' : 'tilawat + tarjuma';
-      breakEl.textContent = `(${ayahsData.length} ayat, ${modeTag}${outroSec ? ' + 5s outro' : ''})`;
-      clipsEl.textContent = bgSummary;
-    }
-
-    function applyPitchPreservingRate(audioEl, rate) {
-      audioEl.playbackRate = rate;
-      if ('preservesPitch' in audioEl) audioEl.preservesPitch = true;
-      if ('mozPreservesPitch' in audioEl) audioEl.mozPreservesPitch = true;
-      if ('webkitPreservesPitch' in audioEl) audioEl.webkitPreservesPitch = true;
+    function quickFlipOrientation() {
+      const sel = document.getElementById('orientationMode');
+      sel.value = sel.value === 'landscape' ? 'portrait' : 'landscape';
+      onOrientationChange();
     }
 
     function syncAudioMix() {
-      const q = Number(document.getElementById('quranVol').value);
-      const u = Number(document.getElementById('urduVol').value);
-      const b = Number(document.getElementById('bgVol').value);
-      audioMix.quran = q / 100;
-      audioMix.urdu = u / 100;
-      audioMix.bg = b / 100;
-      document.getElementById('quranVolVal').textContent = `${q}%`;
-      document.getElementById('urduVolVal').textContent = `${u}%`;
-      document.getElementById('bgVolVal').textContent = `${b}%`;
-
-      if (bgVideoEl) {
-        bgVideoEl.muted = audioMix.bg <= 0.001;
-        bgVideoEl.volume = Math.min(1, audioMix.bg);
-      }
-      if (activePreviewAudio) {
-        const gain = activePreviewAudio._channel === 'ur' ? audioMix.urdu : audioMix.quran;
-        activePreviewAudio.volume = Math.min(1, gain);
-      }
+      const q = Number(document.getElementById('quranVol').value), u = Number(document.getElementById('urduVol').value), b = Number(document.getElementById('bgVol').value);
+      audioMix.quran = q / 100; audioMix.urdu = u / 100; audioMix.bg = b / 100;
+      document.getElementById('quranVolVal').textContent = `${q}%`; document.getElementById('urduVolVal').textContent = `${u}%`; document.getElementById('bgVolVal').textContent = `${b}%`;
+      if (bgVideoEl) { bgVideoEl.muted = audioMix.bg <= 0.001; bgVideoEl.volume = Math.min(1, audioMix.bg); }
       savePrefs();
     }
 
     function syncAudioSpeed() {
-      const qs = Number(document.getElementById('quranSpeed').value) || 1;
-      const us = Number(document.getElementById('urduSpeed').value) || 1;
-      audioSpeed.quran = qs;
-      audioSpeed.urdu = us;
-      document.getElementById('quranSpeedVal').textContent = `${qs.toFixed(2)}x`;
-      document.getElementById('urduSpeedVal').textContent = `${us.toFixed(2)}x`;
-
-      if (activePreviewAudio) {
-        applyPitchPreservingRate(activePreviewAudio, activePreviewAudio._channel === 'ur' ? us : qs);
-      }
-      if (ayahsData.length) {
-        renderAyahCards();
-        updateTotalDurationBanner();
-      }
+      const qs = Number(document.getElementById('quranSpeed').value) || 1, us = Number(document.getElementById('urduSpeed').value) || 1;
+      audioSpeed.quran = qs; audioSpeed.urdu = us;
+      document.getElementById('quranSpeedVal').textContent = `${qs.toFixed(2)}x`; document.getElementById('urduSpeedVal').textContent = `${us.toFixed(2)}x`;
+      if (ayahsData.length) { renderAyahCards(); updateTotalDurationBanner(); }
       savePrefs();
     }
 
     function savePrefs() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          pinUrl: document.getElementById('pinUrlInput').value,
+          orientation: document.getElementById('orientationMode').value,
           fatherName: document.getElementById('fatherName').value,
           watermark: document.getElementById('watermarkText').value,
-          tiktok: document.getElementById('socialTiktok').value,
-          facebook: document.getElementById('socialFacebook').value,
-          instagram: document.getElementById('socialInstagram').value,
-          youtube: document.getElementById('socialYoutube').value,
-          clipRotateSec: document.getElementById('clipRotateSec').value,
-          quranVol: document.getElementById('quranVol').value,
-          urduVol: document.getElementById('urduVol').value,
-          bgVol: document.getElementById('bgVol').value,
-          quranSpeed: document.getElementById('quranSpeed').value,
-          urduSpeed: document.getElementById('urduSpeed').value,
-          urduClarityEq: document.getElementById('urduClarityEq').checked,
-          withoutTranslation: document.getElementById('withoutTranslation').checked,
-          colorizeSurahPng: document.getElementById('colorizeSurahPng').checked,
-          refAutoPos: document.getElementById('refAutoPos').checked,
-          surahScale: document.getElementById('surahScale').value,
-          surahY: layout.surahY,
-          refY: layout.refY,
-          arabicY: layout.arabicY,
-          urduY: layout.urduY,
-          fontScale: layout.fontScale
+          quranVol: document.getElementById('quranVol').value, urduVol: document.getElementById('urduVol').value, bgVol: document.getElementById('bgVol').value,
+          quranSpeed: document.getElementById('quranSpeed').value, urduSpeed: document.getElementById('urduSpeed').value,
+          layout: { ...layout }
         }));
       } catch {}
     }
@@ -1119,114 +384,32 @@
     function restorePrefs() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return;
-        const p = JSON.parse(raw);
-        if (p.pinUrl) document.getElementById('pinUrlInput').value = p.pinUrl;
-        if (p.fatherName && p.fatherName.trim()) {
-          document.getElementById('fatherName').value = p.fatherName.trim() === 'Haji Muhammad Younus'
-            ? DEFAULT_FATHER_NAME
-            : p.fatherName;
+        if (raw) {
+          const p = JSON.parse(raw);
+          if (p.orientation) document.getElementById('orientationMode').value = p.orientation;
+          if (p.fatherName) document.getElementById('fatherName').value = p.fatherName;
+          if (p.watermark) document.getElementById('watermarkText').value = p.watermark;
+          if (p.quranVol !== undefined) document.getElementById('quranVol').value = p.quranVol;
+          if (p.urduVol !== undefined) document.getElementById('urduVol').value = p.urduVol;
+          if (p.bgVol !== undefined) document.getElementById('bgVol').value = p.bgVol;
+          if (p.quranSpeed !== undefined) document.getElementById('quranSpeed').value = p.quranSpeed;
+          if (p.urduSpeed !== undefined) document.getElementById('urduSpeed').value = p.urduSpeed;
+          if (p.layout) Object.assign(layout, p.layout);
         }
-        if (p.watermark) document.getElementById('watermarkText').value = p.watermark;
-        if (p.tiktok) document.getElementById('socialTiktok').value = p.tiktok;
-        if (p.facebook) document.getElementById('socialFacebook').value = p.facebook;
-        if (p.instagram) document.getElementById('socialInstagram').value = p.instagram;
-        if (p.youtube) document.getElementById('socialYoutube').value = p.youtube;
-        if (p.clipRotateSec) document.getElementById('clipRotateSec').value = p.clipRotateSec;
-        if (p.quranVol !== undefined) document.getElementById('quranVol').value = p.quranVol;
-        if (p.urduVol !== undefined) document.getElementById('urduVol').value = p.urduVol;
-        if (p.bgVol !== undefined) document.getElementById('bgVol').value = p.bgVol;
-        if (p.quranSpeed !== undefined) document.getElementById('quranSpeed').value = p.quranSpeed;
-        if (p.urduSpeed !== undefined) document.getElementById('urduSpeed').value = p.urduSpeed;
-        if (p.urduClarityEq !== undefined) document.getElementById('urduClarityEq').checked = p.urduClarityEq;
-        if (p.withoutTranslation !== undefined) document.getElementById('withoutTranslation').checked = p.withoutTranslation;
-        if (p.colorizeSurahPng !== undefined) document.getElementById('colorizeSurahPng').checked = p.colorizeSurahPng;
-        if (p.refAutoPos !== undefined) document.getElementById('refAutoPos').checked = p.refAutoPos;
-        if (p.surahScale !== undefined) {
-          document.getElementById('surahScale').value = p.surahScale;
-          layout.surahScale = Number(p.surahScale) || 1;
-        }
-        if (p.surahY !== undefined) { layout.surahY = Number(p.surahY); document.getElementById('surahY').value = layout.surahY; }
-        if (p.refY !== undefined) { layout.refY = Number(p.refY); document.getElementById('refY').value = layout.refY; }
-        if (p.arabicY !== undefined) { layout.arabicY = Number(p.arabicY); document.getElementById('arabicY').value = layout.arabicY; }
-        if (p.urduY !== undefined) { layout.urduY = Number(p.urduY); document.getElementById('urduY').value = layout.urduY; }
-        if (p.fontScale !== undefined) { layout.fontScale = Number(p.fontScale); document.getElementById('fontScale').value = layout.fontScale; }
       } catch {}
-      updateClipRotateLabel();
-      syncAudioMix();
-      syncAudioSpeed();
-      document.getElementById('chipUrdu').style.display = isWithoutTranslation() ? 'none' : '';
+      applyOrientationCanvas();
+      selectedExportPresetId = getPresets()[0].id;
+      syncAudioMix(); syncAudioSpeed();
     }
 
-    function updateClipRotateLabel() {
-      const v = Number(document.getElementById('clipRotateSec').value) || 28;
-      document.getElementById('clipRotateVal').textContent = `${v}s`;
-      bgClips.forEach(c => {
-        if (!c.customDur) {
-          c.playDur = c.actualDur > 0 ? Math.min(Math.round(c.actualDur * 10) / 10, v) : v;
-        }
-      });
-      renderClipStrip();
-      updateTotalDurationBanner();
-      savePrefs();
-    }
-
-    function saveAndDraw() { savePrefs(); drawStage(); }
-    function toggleStageMode(mode) { stageView = mode; drawStage(); }
-    function openPin(q) { window.open(`https://www.pinterest.com/search/videos/?q=${encodeURIComponent(q)}`, '_blank', 'noopener,noreferrer'); }
-
-    function openPastedPin() {
-      const raw = (document.getElementById('pinUrlInput').value || '').trim();
-      if (!raw) { document.getElementById('status').textContent = 'Pehle Pinterest Pin URL paste karein.'; return; }
-      let parsed;
-      try { parsed = new URL(raw); } catch { document.getElementById('status').textContent = 'Valid URL daalein (https://...).'; return; }
-      if (!['http:', 'https:'].includes(parsed.protocol)) return;
-      savePrefs();
-      window.open(parsed.toString(), '_blank', 'noopener,noreferrer');
-      document.getElementById('status').textContent = 'Pinterest tab khul gaya. File download karke drop-zone mein daalein.';
-    }
-
-    function clearPinUrl() { document.getElementById('pinUrlInput').value = ''; savePrefs(); }
-
-    function pad3(n) { return String(n).padStart(3, '0'); }
-    function toArDigits(n) {
-      const m = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
-      return String(n).replace(/\d/g, d => m[d]);
-    }
-    function hexToRgba(hex, alpha) {
-      const c = hex.replace('#', '');
-      const r = parseInt(c.slice(0, 2), 16) || 251;
-      const g = parseInt(c.slice(2, 4), 16) || 191;
-      const b = parseInt(c.slice(4, 6), 16) || 36;
-      return `rgba(${r},${g},${b},${alpha})`;
-    }
-
-    function syncLayoutFromSliders() {
-      layout.surahY = Number(document.getElementById('surahY').value);
-      layout.arabicY = Number(document.getElementById('arabicY').value);
-      layout.urduY = Number(document.getElementById('urduY').value);
-      layout.fontScale = Number(document.getElementById('fontScale').value);
-      layout.surahScale = Number(document.getElementById('surahScale').value);
-      if (document.getElementById('refAutoPos').checked) {
-        layout.refY = computeAutoRefY();
-        document.getElementById('refY').value = layout.refY;
-      } else {
-        layout.refY = Number(document.getElementById('refY').value);
+    function computeAutoRefY() {
+      const land = isLandscape();
+      if (surahImgEl && surahImgEl.naturalWidth) {
+        const ratio = Math.min((land ? 460 : 540) * layout.surahScale / surahImgEl.naturalWidth, (land ? 140 : 180) * layout.surahScale / surahImgEl.naturalHeight);
+        const ih = surahImgEl.naturalHeight * ratio;
+        return Math.round(layout.surahY + ih / 2 + (land ? 36 : 52));
       }
-      updateChipsAndLabels(); savePrefs(); drawStage();
-    }
-
-    function resetLayout() {
-      layout.surahY = 225; layout.arabicY = 620; layout.urduY = 1060; layout.fontScale = 1; layout.surahScale = 1;
-      document.getElementById('refAutoPos').checked = true;
-      layout.refY = computeAutoRefY();
-      document.getElementById('surahY').value = 225;
-      document.getElementById('refY').value = layout.refY;
-      document.getElementById('arabicY').value = 620;
-      document.getElementById('urduY').value = 1060;
-      document.getElementById('fontScale').value = 1;
-      document.getElementById('surahScale').value = 1;
-      updateChipsAndLabels(); savePrefs(); drawStage();
+      return Math.round(layout.surahY + (land ? 56 : 74));
     }
 
     function updateChipsAndLabels() {
@@ -1236,264 +419,39 @@
       document.getElementById('urduYVal').textContent = layout.urduY;
       document.getElementById('fontScaleVal').textContent = `${layout.fontScale.toFixed(2)}x`;
       document.getElementById('surahScaleVal').textContent = `${layout.surahScale.toFixed(2)}x`;
-      const frameH = document.getElementById('stageFrame').clientHeight;
-      document.getElementById('chipSurah').style.top = `${Math.max(4, (layout.surahY / H) * frameH - 68)}px`;
-      document.getElementById('chipRef').style.top = `${Math.max(24, (layout.refY / H) * frameH - 28)}px`;
-      document.getElementById('chipArabic').style.top = `${Math.max(6, (layout.arabicY / H) * frameH - 36)}px`;
-      document.getElementById('chipUrdu').style.top = `${Math.max(6, (layout.urduY / H) * frameH - 36)}px`;
+      const fh = document.getElementById('stageFrame').clientHeight || 533;
+      document.getElementById('chipSurah').style.top = `${Math.max(4, (layout.surahY / H) * fh - 40)}px`;
+      document.getElementById('chipRef').style.top = `${Math.max(18, (layout.refY / H) * fh - 20)}px`;
+      document.getElementById('chipArabic').style.top = `${Math.max(6, (layout.arabicY / H) * fh - 24)}px`;
+      document.getElementById('chipUrdu').style.top = `${Math.max(6, (layout.urduY / H) * fh - 24)}px`;
     }
 
-    let activeDrag = null;
-    document.querySelectorAll('.drag-chip').forEach(chip => {
-      chip.addEventListener('pointerdown', e => {
-        activeDrag = chip.dataset.target;
-        if (activeDrag === 'refY') document.getElementById('refAutoPos').checked = false;
-        chip.setPointerCapture(e.pointerId);
-      });
-      chip.addEventListener('pointermove', e => {
-        if (!activeDrag) return;
-        const rect = document.getElementById('stageFrame').getBoundingClientRect();
-        const relY = Math.min(Math.max(e.clientY - rect.top, 24), rect.height - 24);
-        const canvasY = Math.round((relY / rect.height) * H);
-        layout[activeDrag] = canvasY;
-        const slider = document.getElementById(activeDrag);
-        slider.min = Math.min(Number(slider.min), canvasY);
-        slider.max = Math.max(Number(slider.max), canvasY);
-        slider.value = canvasY;
-        if (activeDrag === 'surahY' && document.getElementById('refAutoPos').checked) {
-          layout.refY = computeAutoRefY();
-          document.getElementById('refY').value = layout.refY;
-        }
-        updateChipsAndLabels(); drawStage();
-      });
-      chip.addEventListener('pointerup', () => { activeDrag = null; savePrefs(); });
-    });
-
-    async function selectBgClip(idx) {
-      if (idx < 0 || idx >= bgClips.length) return;
-      activeClipIdx = idx;
-      const clip = bgClips[idx];
-      if (bgVideoEl) { bgVideoEl.pause(); }
-      bgVideoEl = document.createElement('video');
-      bgVideoEl.src = clip.url;
-      bgVideoEl.loop = true;
-      bgVideoEl.playsInline = true;
-      bgVideoEl.muted = audioMix.bg <= 0.001;
-      bgVideoEl.volume = Math.min(1, audioMix.bg);
-      await bgVideoEl.play().catch(() => {});
-      renderClipStrip();
-      updateTotalDurationBanner();
-      requestAnimationFrame(loopStageVideo);
+    function syncLayoutFromSliders() {
+      layout.surahY = Number(document.getElementById('surahY').value);
+      layout.arabicY = Number(document.getElementById('arabicY').value);
+      layout.urduY = Number(document.getElementById('urduY').value);
+      layout.fontScale = Number(document.getElementById('fontScale').value);
+      layout.surahScale = Number(document.getElementById('surahScale').value);
+      layout.refY = document.getElementById('refAutoPos').checked ? computeAutoRefY() : Number(document.getElementById('refY').value);
+      document.getElementById('refY').value = layout.refY;
+      updateChipsAndLabels(); savePrefs(); drawStage();
     }
 
-    function probeVideoDuration(url) {
-      return new Promise(resolve => {
-        const v = document.createElement('video');
-        v.preload = 'metadata';
-        v.muted = true;
-        v.playsInline = true;
-        v.src = url;
-        const finish = (dur) => {
-          v.removeAttribute('src');
-          v.load();
-          resolve(isFinite(dur) && dur > 0 ? dur : 0);
-        };
-        v.onloadedmetadata = () => finish(v.duration);
-        v.onerror = () => finish(0);
-        setTimeout(() => finish(0), 6000);
-      });
-    }
-
-    function setClipPlayDuration(idx, rawVal) {
-      const clip = bgClips[idx];
-      if (!clip) return;
-      const val = Math.max(1, Math.min(600, Number(rawVal) || 1));
-      clip.playDur = Math.round(val * 10) / 10;
-      clip.customDur = true;
-      renderClipStrip();
-      updateTotalDurationBanner();
-    }
-
-    function useFullClipDuration(idx) {
-      const clip = bgClips[idx];
-      if (!clip || !clip.actualDur) return;
-      clip.playDur = Math.max(1, Math.round(clip.actualDur * 10) / 10);
-      clip.customDur = true;
-      renderClipStrip();
-      updateTotalDurationBanner();
-    }
-
-    function removeBgClip(idx) {
-      const removed = bgClips.splice(idx, 1)[0];
-      if (removed && removed.url) URL.revokeObjectURL(removed.url);
-      if (!bgClips.length) {
-        activeClipIdx = -1;
-        if (bgVideoEl) { bgVideoEl.pause(); bgVideoEl = null; }
-      } else if (activeClipIdx >= bgClips.length) {
-        selectBgClip(bgClips.length - 1);
-        return;
-      } else if (activeClipIdx === idx) {
-        selectBgClip(Math.max(0, idx - 1));
-        return;
-      }
-      renderClipStrip();
-      updateTotalDurationBanner();
-      drawStage();
-    }
-
-    function renderClipStrip() {
-      const strip = document.getElementById('clipStrip');
-      strip.innerHTML = '';
-      if (!bgClips.length) return;
-
-      const pillsRow = document.createElement('div');
-      pillsRow.className = 'clip-pills-row';
-
-      const gradPill = document.createElement('button');
-      gradPill.type = 'button'; gradPill.className = `clip-pill ${activeClipIdx === -1 ? 'active' : ''}`;
-      gradPill.textContent = 'Gradient BG';
-      gradPill.onclick = () => { activeClipIdx = -1; if (bgVideoEl) bgVideoEl.pause(); bgVideoEl = null; renderClipStrip(); drawStage(); };
-      pillsRow.appendChild(gradPill);
-
-      bgClips.forEach((c, i) => {
-        const pill = document.createElement('button');
-        pill.type = 'button'; pill.className = `clip-pill ${i === activeClipIdx ? 'active' : ''}`;
-        const rawTxt = c.actualDur > 0 ? formatTime(c.actualDur) : '--:--';
-        pill.innerHTML = `<span>${i + 1}. ${c.name.slice(0, 14)}</span><span class="clip-badge">Video: ${rawTxt} | Use: ${c.playDur}s</span>`;
-        pill.onclick = () => selectBgClip(i);
-        pillsRow.appendChild(pill);
-      });
-      strip.appendChild(pillsRow);
-
-      const durBox = document.createElement('div');
-      durBox.className = 'clip-durations-box';
-      const head = document.createElement('div');
-      head.className = 'outro-title';
-      head.style.display = 'flex';
-      head.style.justifyContent = 'space-between';
-      head.style.alignItems = 'center';
-      head.innerHTML = `<span>Selected BG Videos & Custom Play Duration (har clip kitni dair chale)</span><span style="color:#38bdf8;font-weight:500;">Total Cycle: ${formatTime(getTotalBgPlayDuration())}</span>`;
-      durBox.appendChild(head);
-
-      bgClips.forEach((c, i) => {
-        const row = document.createElement('div');
-        row.className = 'clip-dur-row';
-
-        const nameEl = document.createElement('div');
-        nameEl.style.color = i === activeClipIdx ? '#38bdf8' : '#e2e8f0';
-        nameEl.style.fontWeight = i === activeClipIdx ? '600' : '400';
-        nameEl.style.overflow = 'hidden';
-        nameEl.style.textOverflow = 'ellipsis';
-        nameEl.style.whiteSpace = 'nowrap';
-        nameEl.textContent = `${i + 1}. ${c.name}`;
-
-        const actualEl = document.createElement('span');
-        actualEl.style.color = '#94a3b8';
-        actualEl.style.whiteSpace = 'nowrap';
-        actualEl.textContent = c.actualDur > 0 ? `Length: ${formatTime(c.actualDur)} (${c.actualDur.toFixed(1)}s)` : 'Length: --';
-
-        const inp = document.createElement('input');
-        inp.type = 'number';
-        inp.min = '1';
-        inp.max = '600';
-        inp.step = '0.5';
-        inp.value = c.playDur;
-        inp.title = 'Is clip ki custom play duration (seconds)';
-        inp.onchange = () => setClipPlayDuration(i, inp.value);
-
-        const fullBtn = document.createElement('button');
-        fullBtn.type = 'button';
-        fullBtn.className = 'btn-muted btn-mini';
-        fullBtn.textContent = 'Full';
-        fullBtn.title = 'Poori video duration use karein';
-        fullBtn.disabled = !(c.actualDur > 0);
-        fullBtn.onclick = () => useFullClipDuration(i);
-
-        const delBtn = document.createElement('button');
-        delBtn.type = 'button';
-        delBtn.className = 'btn-muted btn-mini';
-        delBtn.textContent = '✕';
-        delBtn.title = 'Clip hatayein';
-        delBtn.onclick = () => removeBgClip(i);
-
-        row.appendChild(nameEl);
-        row.appendChild(actualEl);
-        row.appendChild(inp);
-        row.appendChild(fullBtn);
-        row.appendChild(delBtn);
-        durBox.appendChild(row);
-      });
-
-      strip.appendChild(durBox);
-    }
-
-    async function ingestBgFiles(fileList) {
-      const files = Array.from(fileList || []).filter(f => f.type.startsWith('video/'));
-      if (!files.length) return;
-      const defaultDur = Math.max(1, Number(document.getElementById('clipRotateSec').value) || 28);
-      const startIdx = bgClips.length;
-
-      for (const f of files) {
-        const url = URL.createObjectURL(f);
-        const actualDur = await probeVideoDuration(url);
-        const initialPlay = actualDur > 0 ? Math.min(Math.round(actualDur * 10) / 10, defaultDur) : defaultDur;
-        bgClips.push({
-          name: f.name,
-          url,
-          actualDur,
-          playDur: initialPlay,
-          customDur: false
-        });
-      }
-
-      await selectBgClip(startIdx);
-    }
-
-    document.getElementById('bgVideoInput').addEventListener('change', e => ingestBgFiles(e.target.files));
-    const dropZone = document.getElementById('bgDropZone');
-    ['dragenter', 'dragover'].forEach(ev => dropZone.addEventListener(ev, e => { e.preventDefault(); dropZone.classList.add('dragover'); }));
-    ['dragleave', 'drop'].forEach(ev => dropZone.addEventListener(ev, e => { e.preventDefault(); dropZone.classList.remove('dragover'); }));
-    dropZone.addEventListener('drop', e => ingestBgFiles(e.dataTransfer.files));
-
-    document.getElementById('surahImgInput').addEventListener('change', e => {
-      const f = e.target.files[0]; if (!f) return;
-      tintedSurahCanvas = null;
-      tintedSurahColor = '';
-      surahImgEl = new Image();
-      surahImgEl.src = URL.createObjectURL(f);
-      surahImgEl.onload = () => {
-        if (document.getElementById('refAutoPos').checked) {
-          layout.refY = computeAutoRefY();
-          document.getElementById('refY').value = layout.refY;
-          updateChipsAndLabels();
-        }
-        drawStage();
-      };
-    });
-
-    function loopStageVideo() { drawStage(); if (bgVideoEl && !bgVideoEl.paused) requestAnimationFrame(loopStageVideo); }
+    function onManualRefSlider() { document.getElementById('refAutoPos').checked = false; syncLayoutFromSliders(); }
+    function resetLayout() { onOrientationChange(); }
+    function saveAndDraw() { savePrefs(); drawStage(); }
+    function toggleStageMode(m) { stageView = m; drawStage(); }
+    function isWithoutTranslation() { return document.getElementById('withoutTranslation').checked; }
+    function onTranslationModeChange() { document.getElementById('chipUrdu').style.display = isWithoutTranslation() ? 'none' : ''; if (ayahsData.length) { renderAyahCards(); updateTotalDurationBanner(); } drawStage(); }
 
     function wrapLines(ctx, text, maxWidth) {
-      const words = (text || '').split(/\s+/).filter(Boolean);
-      const lines = []; let line = '';
+      const words = (text || '').split(/\s+/).filter(Boolean), lines = []; let line = '';
       for (const w of words) {
         const test = line ? `${line} ${w}` : w;
-        if (ctx.measureText(test).width > maxWidth && line) { lines.push(line); line = w; } else { line = test; }
+        if (ctx.measureText(test).width > maxWidth && line) { lines.push(line); line = w; } else line = test;
       }
       if (line) lines.push(line);
       return lines;
-    }
-
-    function drawMedallion(ctx, x, y, r, digit, glowColor, glowBlur) {
-      ctx.save(); ctx.translate(x, y);
-      if (glowBlur > 0) { ctx.shadowColor = glowColor; ctx.shadowBlur = glowBlur; }
-      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = 'rgba(251,191,36,0.16)';
-      ctx.beginPath(); ctx.arc(0, 0, r - 6, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#fde68a'; ctx.font = `700 ${Math.round(r * 0.95)}px "Amiri", serif`;
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(digit, 0, 4);
-      ctx.restore();
     }
 
     function drawVideoCover(ctx, vid) {
@@ -1502,1124 +460,152 @@
       ctx.drawImage(vid, (W - vw) / 2, (H - vh) / 2, vw, vh);
     }
 
-    function drawGradientBg(ctx) {
-      const g = ctx.createLinearGradient(0, 0, 0, H);
-      g.addColorStop(0, '#062826'); g.addColorStop(0.55, '#0b172a'); g.addColorStop(1, '#050811');
-      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    }
-
-    function drawDarkScrim(ctx, darkAlpha = 0.68) {
-      ctx.save();
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.globalAlpha = 1;
-      ctx.shadowBlur = 0;
-
+    function renderOutroScene(ctx, elapsed, fadeIn = 1) {
+      const land = isLandscape();
       const grad = ctx.createLinearGradient(0, 0, 0, H);
-      grad.addColorStop(0, `rgba(5, 8, 17, ${Math.min(0.92, darkAlpha + 0.14)})`);
-      grad.addColorStop(0.45, `rgba(5, 8, 17, ${darkAlpha})`);
-      grad.addColorStop(1, `rgba(5, 8, 17, ${Math.min(0.96, darkAlpha + 0.22)})`);
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, W, H);
+      grad.addColorStop(0, '#062826'); grad.addColorStop(1, '#050811');
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
 
-      const vig = ctx.createRadialGradient(W / 2, H * 0.45, W * 0.18, W / 2, H * 0.5, W * 0.85);
-      vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
-      vig.addColorStop(1, 'rgba(0, 0, 0, 0.48)');
-      ctx.fillStyle = vig;
-      ctx.fillRect(0, 0, W, H);
+      ctx.save(); ctx.globalAlpha = fadeIn; ctx.textAlign = 'center'; ctx.direction = 'rtl';
+      ctx.fillStyle = '#fde68a'; ctx.font = `700 ${land ? 64 : 84}px "Amiri", serif`;
+      ctx.fillText('صَدَقَ اللَّهُ الْعَظِيمُ', W / 2, H * (land ? 0.24 : 0.22));
+      ctx.fillStyle = '#ffffff'; ctx.font = `700 ${land ? 34 : 44}px "Noto Nastaliq Urdu", serif`;
+      ctx.fillText('میرے پیارے والد محترم کے لیے صدقہ جاریہ', W / 2, H * (land ? 0.38 : 0.34));
+      ctx.fillStyle = '#fef08a';
+      ctx.fillText(document.getElementById('fatherName').value || '', W / 2, H * (land ? 0.49 : 0.41));
+      ctx.direction = 'ltr'; ctx.fillStyle = '#e2e8f0'; ctx.font = `600 ${land ? 28 : 34}px system-ui, sans-serif`;
+      ctx.fillText(`YT: ${document.getElementById('socialYoutube').value}  •  TT: ${document.getElementById('socialTiktok').value}`, W / 2, H * (land ? 0.68 : 0.64));
+      ctx.fillStyle = '#fde68a'; ctx.font = `700 ${land ? 38 : 46}px system-ui, sans-serif`;
+      ctx.fillText('JazakAllah', W / 2, H * (land ? 0.80 : 0.74));
       ctx.restore();
     }
 
-    function drawBackground(ctx, darkAlpha = 0.68, customDrawer = null) {
-      if (typeof customDrawer === 'function') {
-        customDrawer(ctx, darkAlpha);
-        return;
-      }
-      if (bgVideoEl && bgVideoEl.readyState >= 2) {
-        drawVideoCover(ctx, bgVideoEl);
-      } else {
-        drawGradientBg(ctx);
-      }
-      drawDarkScrim(ctx, darkAlpha);
-    }
-
-    function renderOutroScene(ctx, elapsed, fadeIn = 1, customDrawer = null) {
+    function renderScene(ctx, item, mode, elapsed, fadeIn = 1) {
+      if (mode === 'outro') { renderOutroScene(ctx, elapsed, fadeIn); return; }
+      const land = isLandscape(), noTr = isWithoutTranslation();
       const glowColor = document.getElementById('glowColor').value;
-      const fatherName = (document.getElementById('fatherName').value || '').trim();
-      const pulse = 0.78 + 0.22 * Math.sin(elapsed * 4.5);
-
-      if (typeof customDrawer === 'function') customDrawer(ctx, elapsed, 0.78); else drawBackground(ctx, 0.78);
-
-      ctx.save(); ctx.globalAlpha = fadeIn; ctx.textAlign = 'center';
-      ctx.shadowColor = hexToRgba(glowColor, 0.75); ctx.shadowBlur = 32 * pulse;
-      ctx.fillStyle = '#fde68a'; ctx.font = '700 84px "Amiri", serif'; ctx.direction = 'rtl';
-      ctx.fillText('صَدَقَ اللَّهُ الْعَظِيمُ', W / 2, 370);
-
-      ctx.shadowBlur = 0; ctx.strokeStyle = 'rgba(251,191,36,0.55)'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(250, 445); ctx.lineTo(830, 445); ctx.stroke();
-
-      ctx.fillStyle = '#ffffff'; ctx.font = '700 44px "Noto Nastaliq Urdu", serif';
-      ctx.fillText('میرے پیارے والد محترم کے لیے صدقہ جاریہ', W / 2, 570);
-      if (fatherName) {
-        ctx.fillStyle = '#fef08a'; ctx.font = '700 46px "Noto Nastaliq Urdu", serif';
-        ctx.fillText(fatherName, W / 2, 665);
-      }
-      ctx.font = '400 38px "Noto Nastaliq Urdu", serif'; ctx.fillStyle = '#fde68a';
-      ctx.fillText('شیئر کریں اور آپ بھی ثواب میں شریک ہوں', W / 2, fatherName ? 765 : 685);
-
-      ctx.direction = 'ltr'; ctx.fillStyle = '#e2e8f0'; ctx.font = '600 31px system-ui, sans-serif';
-      const engLine = fatherName ? `In loving memory of ${fatherName}` : 'In loving memory of my beloved father';
-      ctx.fillText(engLine, W / 2, fatherName ? 885 : 815);
-      ctx.fillStyle = '#94a3b8'; ctx.font = '500 27px system-ui, sans-serif';
-      ctx.fillText('Share to spread the reward', W / 2, fatherName ? 932 : 862);
-
-      ctx.fillStyle = '#fef08a'; ctx.font = '600 30px system-ui, sans-serif';
-      ctx.fillText('Daily Qurani Ayat & Islamic Informative Videos', W / 2, 1085);
-      ctx.fillStyle = '#cbd5e1'; ctx.font = '500 25px system-ui, sans-serif';
-      ctx.fillText('Like, Follow or Subscribe our channels:', W / 2, 1135);
-
-      const items = [
-        { key: 'tiktok', label: 'TikTok', handle: document.getElementById('socialTiktok').value.trim() },
-        { key: 'facebook', label: 'Facebook', handle: document.getElementById('socialFacebook').value.trim() },
-        { key: 'instagram', label: 'Instagram', handle: document.getElementById('socialInstagram').value.trim() },
-        { key: 'youtube', label: 'YouTube', handle: document.getElementById('socialYoutube').value.trim() }
-      ].filter(x => x.handle);
-
-      let sy = 1205;
-      for (const it of items) {
-        ctx.fillStyle = 'rgba(15,23,42,0.72)'; ctx.strokeStyle = 'rgba(251,191,36,0.28)'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.roundRect(210, sy - 38, 660, 66, 16); ctx.fill(); ctx.stroke();
-
-        const img = logoImgs[it.key];
-        if (img && img.complete && img.naturalWidth) ctx.drawImage(img, 245, sy - 25, 42, 42);
-        ctx.textAlign = 'left'; ctx.fillStyle = '#fde68a'; ctx.font = '600 26px system-ui, sans-serif';
-        ctx.fillText(it.label, 305, sy + 4);
-
-        ctx.textAlign = 'right'; ctx.fillStyle = '#ffffff'; ctx.font = '700 28px system-ui, sans-serif';
-        ctx.fillText(it.handle, 840, sy + 5);
-        sy += 82;
-      }
-
-      ctx.textAlign = 'center'; ctx.shadowColor = hexToRgba(glowColor, 0.7); ctx.shadowBlur = 24 * pulse;
-      ctx.fillStyle = '#fde68a'; ctx.font = '700 46px system-ui, sans-serif';
-      ctx.fillText('JazakAllah', W / 2, sy + 48);
-
-      ctx.shadowBlur = 0; ctx.fillStyle = 'rgba(226,232,240,0.68)'; ctx.font = '500 26px system-ui, sans-serif';
-      ctx.fillText('a project by :XaviSoft', W / 2, H - 95);
-      ctx.restore();
-    }
-
-    function renderScene(ctx, item, mode, elapsed, fadeIn = 1, customDrawer = null) {
-      if (mode === 'outro') { renderOutroScene(ctx, elapsed, fadeIn, customDrawer); return; }
-
-      const noTr = isWithoutTranslation();
-      const glowEnabled = document.getElementById('glowEnabled').checked;
-      const glowColor = document.getElementById('glowColor').value;
-      const watermark = (document.getElementById('watermarkText').value || '').trim();
       const scale = layout.fontScale;
-      const pulse = 0.78 + 0.22 * Math.sin(elapsed * 5);
-      const isAr = mode === 'ar';
-      const isUr = mode === 'ur' && !noTr;
 
-      if (typeof customDrawer === 'function') customDrawer(ctx, elapsed, 0.68); else drawBackground(ctx, 0.68);
+      if (bgVideoEl && bgVideoEl.readyState >= 2) drawVideoCover(ctx, bgVideoEl);
+      else {
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, '#062826'); g.addColorStop(1, '#050811');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      }
+      ctx.fillStyle = 'rgba(5,8,17,0.68)'; ctx.fillRect(0, 0, W, H);
 
       ctx.save(); ctx.textAlign = 'center';
-      const surahSrc = getTintedSurahSource(glowColor);
-      if (surahSrc && surahImgEl && surahImgEl.naturalWidth) {
-        const baseW = 540 * layout.surahScale;
-        const baseH = 180 * layout.surahScale;
-        const ratio = Math.min(baseW / surahImgEl.naturalWidth, baseH / surahImgEl.naturalHeight);
-        const iw = surahImgEl.naturalWidth * ratio, ih = surahImgEl.naturalHeight * ratio;
-        const topY = layout.surahY - ih / 2;
-        ctx.shadowColor = hexToRgba(glowColor, 0.65); ctx.shadowBlur = 24;
-        ctx.drawImage(surahSrc, (W - iw) / 2, topY, iw, ih);
-      } else {
-        ctx.shadowColor = hexToRgba(glowColor, 0.65); ctx.shadowBlur = 26;
-        ctx.fillStyle = '#fde68a'; ctx.font = `700 ${Math.round(82 * scale * layout.surahScale)}px "Aref Ruqaa", "Amiri", serif`;
-        ctx.fillText(item.surahAr, W / 2, layout.surahY);
-      }
-      ctx.restore();
+      ctx.fillStyle = '#fde68a'; ctx.font = `700 ${Math.round((land ? 56 : 74) * scale)}px "Aref Ruqaa", "Amiri", serif`;
+      ctx.fillText(item.surahAr, W / 2, layout.surahY);
 
-      const refY = document.getElementById('refAutoPos').checked ? computeAutoRefY() : layout.refY;
-      ctx.fillStyle = 'rgba(226,232,240,0.88)'; ctx.font = '600 30px system-ui, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(item.ref, W / 2, refY);
+      ctx.fillStyle = 'rgba(226,232,240,0.88)'; ctx.font = `600 ${land ? 24 : 30}px system-ui, sans-serif`;
+      ctx.fillText(item.ref, W / 2, document.getElementById('refAutoPos').checked ? computeAutoRefY() : layout.refY);
 
-      if (watermark) {
-        ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.font = '500 28px system-ui, sans-serif';
-        ctx.fillText(watermark, W / 2, H - 140);
-      }
-      ctx.fillStyle = 'rgba(226,232,240,0.45)'; ctx.font = '500 22px system-ui, sans-serif';
-      ctx.fillText('a project by :XaviSoft', W / 2, H - 95);
-
-      ctx.save();
-      const arScale = noTr ? scale * 1.18 : scale;
-      ctx.globalAlpha = fadeIn * (glowEnabled ? (isAr || noTr ? 1 : 0.55) : 1);
-      ctx.font = `700 ${Math.round(64 * arScale)}px "Amiri", serif`; ctx.fillStyle = '#ffffff'; ctx.direction = 'rtl';
-      if (glowEnabled && (isAr || noTr)) { ctx.shadowColor = glowColor; ctx.shadowBlur = 34 * pulse; }
-      const arLines = wrapLines(ctx, item.arText, W - 160);
-      let y = noTr ? Math.max(layout.arabicY, 740) : layout.arabicY;
-      ctx.lineJoin = 'round';
-      ctx.lineWidth = 7;
-      ctx.strokeStyle = 'rgba(5, 8, 17, 0.65)';
-      for (const line of arLines) {
-        ctx.strokeText(line, W / 2, y);
-        ctx.fillText(line, W / 2, y);
-        y += Math.round(115 * arScale);
-      }
-      drawMedallion(ctx, W / 2, y + 36, Math.round(44 * arScale), toArDigits(item.ayah), glowColor, glowEnabled && (isAr || noTr) ? 28 * pulse : 0);
-      ctx.restore();
+      ctx.direction = 'rtl'; ctx.fillStyle = '#ffffff';
+      ctx.font = `700 ${Math.round((land ? 54 : 64) * scale)}px "Amiri", serif`;
+      const arLines = wrapLines(ctx, item.arText, W - (land ? 280 : 160));
+      let y = layout.arabicY;
+      for (const l of arLines) { ctx.fillText(l, W / 2, y); y += Math.round((land ? 92 : 112) * scale); }
 
       if (!noTr) {
-        ctx.save();
-        ctx.globalAlpha = fadeIn * (glowEnabled ? (isUr ? 1 : 0.58) : 0.9);
-        ctx.font = `400 ${Math.round(44 * scale)}px "Noto Nastaliq Urdu", serif`;
-        ctx.fillStyle = glowEnabled && isUr ? '#fef08a' : '#f1f5f9'; ctx.direction = 'rtl';
-        if (glowEnabled && isUr) { ctx.shadowColor = glowColor; ctx.shadowBlur = 26 * pulse; }
-        const urLines = wrapLines(ctx, item.urText, W - 180);
+        ctx.fillStyle = '#fef08a'; ctx.font = `400 ${Math.round((land ? 38 : 44) * scale)}px "Noto Nastaliq Urdu", serif`;
+        const urLines = wrapLines(ctx, item.urText, W - (land ? 300 : 180));
         let uy = layout.urduY;
-        ctx.lineJoin = 'round';
-        ctx.lineWidth = 8;
-        ctx.strokeStyle = 'rgba(5, 8, 17, 0.78)';
-        for (const line of urLines) {
-          ctx.strokeText(line, W / 2, uy);
-          ctx.fillText(line, W / 2, uy);
-          uy += Math.round(92 * scale);
-        }
-        ctx.restore();
+        for (const l of urLines) { ctx.fillText(l, W / 2, uy); uy += Math.round((land ? 74 : 92) * scale); }
       }
+
+      ctx.direction = 'ltr'; ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.font = `500 ${land ? 22 : 26}px system-ui, sans-serif`;
+      ctx.fillText(document.getElementById('watermarkText').value || '#SunKSamajh', W / 2, H - (land ? 55 : 110));
+      ctx.restore();
     }
 
     function drawStage(elapsed = 0) {
-      const sample = ayahsData[previewIndex] || {
-        ayah: 5, surahAr: 'سُورَةُ الشَّرْحِ', ref: 'Ash-Sharh (94:5)',
-        arText: 'فَإِنَّ مَعَ الْعُسْرِ يُسْرًا', urText: 'پس بے شک دشواری کے ساتھ آسانی ہے'
-      };
+      const sample = ayahsData[previewIndex] || { ayah: 5, surahAr: 'سُورَةُ الشَّرْحِ', ref: 'Ash-Sharh (94:5)', arText: 'فَإِنَّ مَعَ الْعُسْرِ يُسْرًا', urText: 'پس بے شک دشواری کے ساتھ آسانی ہے' };
       renderScene(stageCtx, sample, stageView === 'outro' ? 'outro' : previewMode, elapsed, 1);
     }
 
-    function probeAudioDuration(url) {
-      return new Promise(resolve => {
-        const a = new Audio();
-        a.preload = 'metadata';
-        a.src = url;
-        const done = (val) => { resolve(isFinite(val) && val > 0 ? val : 0); };
-        a.onloadedmetadata = () => done(a.duration);
-        a.onerror = () => done(0);
-        setTimeout(() => done(0), 6000);
+    function openExportModal() {
+      const list = document.getElementById('exportPresetList');
+      list.innerHTML = '';
+      getPresets().forEach(p => {
+        const div = document.createElement('div');
+        div.className = `preset-item ${p.id === selectedExportPresetId ? 'selected' : ''}`;
+        div.onclick = () => { selectedExportPresetId = p.id; openExportModal(); };
+        div.innerHTML = `<div><div class="preset-title">${p.title} <span class="preset-tag ${p.badgeClass}">${p.badge}</span></div><div class="preset-desc">${p.desc}</div></div><div class="preset-size">${p.width}×${p.height}<small>${p.fps}fps</small></div>`;
+        list.appendChild(div);
+      });
+      document.getElementById('exportModal').classList.add('open');
+    }
+
+    function closeExportModal() { document.getElementById('exportModal').classList.remove('open'); }
+    function confirmAndRenderReel() {
+      const preset = getPresets().find(p => p.id === selectedExportPresetId) || getPresets()[0];
+      closeExportModal();
+      document.getElementById('status').textContent = `Preset selected: ${preset.title} (${preset.width}×${preset.height} @ ${preset.fps}fps).`;
+    }
+
+    function pad3(n) { return String(n).padStart(3, '0'); }
+    function formatTime(sec) { const s = Math.max(0, Math.round(sec || 0)); return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`; }
+    function computeAyahDuration(item) { return (item.arDur || 6) / audioSpeed.quran + (isWithoutTranslation() ? 0 : (item.urDur || 6) / audioSpeed.urdu); }
+    function updateTotalDurationBanner() {
+      const total = ayahsData.reduce((a, b) => a + computeAyahDuration(b), 0) + (document.getElementById('outroEnabled').checked ? OUTRO_DURATION : 0);
+      document.getElementById('totalDurationText').textContent = ayahsData.length ? formatTime(total) : '--:--';
+    }
+    function renderAyahCards() {
+      const el = document.getElementById('results'); el.innerHTML = '';
+      ayahsData.forEach((item, idx) => {
+        const d = document.createElement('div'); d.className = 'ayah-card';
+        d.innerHTML = `<div class="ayah-head"><div class="ayah-title">${item.ref}</div><div class="ayah-dur">${formatTime(computeAyahDuration(item))}</div></div><div class="arabic-text">${item.arText}</div>${isWithoutTranslation() ? '' : `<div class="urdu-text">${item.urText}</div>`}`;
+        d.onclick = () => { stageView = 'ayah'; previewIndex = idx; drawStage(); };
+        el.appendChild(d);
       });
     }
 
     async function fetchData() {
-      stopPreview('');
-      const surah = parseInt(document.getElementById('surah').value);
-      const fromA = parseInt(document.getElementById('fromAyah').value);
-      const toA = parseInt(document.getElementById('toAyah').value);
-      const status = document.getElementById('status');
-      const noTr = isWithoutTranslation();
-
-      ayahsData = []; document.getElementById('results').innerHTML = '';
-      if (isNaN(surah) || isNaN(fromA) || isNaN(toA) || fromA > toA) { status.textContent = 'Sahi Surah aur Ayah numbers daalein.'; return; }
-      status.textContent = 'Ayat aur audio duration load ho rahi hai...';
-      const sPad = pad3(surah);
-
-      for (let a = fromA; a <= toA; a++) {
-        const key = `${sPad}${pad3(a)}.mp3`;
+      const s = parseInt(document.getElementById('surah').value, 10), f = parseInt(document.getElementById('fromAyah').value, 10), t = parseInt(document.getElementById('toAyah').value, 10);
+      ayahsData = [];
+      for (let a = f; a <= t; a++) {
+        const key = `${pad3(s)}${pad3(a)}.mp3`;
         const arUrl = `https://everyayah.com/data/Yasser_Ad-Dussary_128kbps/${key}`;
         const urUrl = `https://everyayah.com/data/translations/urdu_shamshad_ali_khan_46kbps/${key}`;
-        let arText = '', urText = '', surahAr = `سورة ${surah}`, ref = `${surah}:${a}`;
+        let arText = '', urText = '', surahAr = `سورة ${s}`, ref = `${s}:${a}`;
         try {
-          const res = await fetch(`https://api.alquran.cloud/v1/ayah/${surah}:${a}/editions/quran-uthmani,ur.jalandhry`);
-          const json = await res.json();
-          if (json.code === 200) {
-            arText = json.data[0].text; urText = json.data[1].text;
-            surahAr = json.data[0].surah.name; ref = `${json.data[0].surah.englishName} (${surah}:${a})`;
-          }
-        } catch (e) { console.error(e); }
-
-        const arDur = await probeAudioDuration(arUrl);
-        const urDur = noTr ? 0 : await probeAudioDuration(urUrl);
-        ayahsData.push({ surah, ayah: a, surahAr, ref, arText, urText, arUrl, urUrl, arDur, urDur });
-      }
-
-      renderAyahCards();
-      updateTotalDurationBanner();
-      checkDuplicateRange();
-      stageView = 'ayah'; previewIndex = 0; drawStage();
-      status.textContent = `${ayahsData.length} ayat ready hain.`;
-      document.getElementById('playBtn').disabled = false;
-      document.getElementById('renderBtn').disabled = false;
-    }
-
-    function sleep(ms, sessionId = previewSessionId) {
-      return new Promise(resolve => {
-        if (sessionId !== previewSessionId) { resolve(); return; }
-        previewSleepResolve = () => {
-          previewSleepResolve = null;
-          resolve();
-        };
-        previewSleepTimer = setTimeout(() => {
-          previewSleepTimer = null;
-          previewSleepResolve = null;
-          resolve();
-        }, ms);
-      });
-    }
-
-    function playUrl(url, channel, sessionId) {
-      return new Promise(resolve => {
-        if (sessionId !== previewSessionId) { resolve(); return; }
-        const a = new Audio(url);
-        a._channel = channel;
-        a.volume = Math.min(1, channel === 'ur' ? audioMix.urdu : audioMix.quran);
-        applyPitchPreservingRate(a, channel === 'ur' ? audioSpeed.urdu : audioSpeed.quran);
-        activePreviewAudio = a;
-        const finish = () => {
-          if (activePreviewAudio === a) activePreviewAudio = null;
-          resolve();
-        };
-        a.onended = finish; a.onerror = finish;
-        a.play().catch(finish);
-      });
-    }
-
-    function resolveClipAtTime(elapsedSec, clipsList) {
-      const fallback = Math.max(1, Number(document.getElementById('clipRotateSec').value) || 28);
-      const durs = clipsList.map(c => (Number(c.playDur) > 0 ? Number(c.playDur) : fallback));
-      const cycleTotal = durs.reduce((a, b) => a + b, 0) || fallback;
-      const tInCycle = ((elapsedSec % cycleTotal) + cycleTotal) % cycleTotal;
-
-      let acc = 0;
-      for (let i = 0; i < clipsList.length; i++) {
-        const d = durs[i];
-        if (tInCycle < acc + d || i === clipsList.length - 1) {
-          return {
-            idx: i,
-            nextIdx: (i + 1) % clipsList.length,
-            posInSlot: tInCycle - acc,
-            slotDur: d
-          };
-        }
-        acc += d;
-      }
-      return { idx: 0, nextIdx: 0, posInSlot: 0, slotDur: fallback };
-    }
-
-    async function playSequence() {
-      if (!ayahsData.length) return;
-      stopPreview('');
-      const sessionId = previewSessionId;
-      setPreviewButtonState(true);
-
-      const status = document.getElementById('status');
-      const noTr = isWithoutTranslation();
-      stageView = 'ayah';
-      const seqStart = performance.now();
-
-      try {
-        for (let i = 0; i < ayahsData.length; i++) {
-          if (sessionId !== previewSessionId) return;
-          if (bgClips.length > 1 && activeClipIdx !== -1) {
-            const elapsedSec = (performance.now() - seqStart) / 1000;
-            const { idx: nextIdx } = resolveClipAtTime(elapsedSec, bgClips);
-            if (nextIdx !== activeClipIdx) await selectBgClip(nextIdx);
-          }
-          if (sessionId !== previewSessionId) return;
-          previewIndex = i; previewMode = 'ar'; drawStage(performance.now() / 1000);
-          status.textContent = `Preview: ${ayahsData[i].ref} (Arabic ${audioSpeed.quran.toFixed(2)}x)`;
-          await playUrl(ayahsData[i].arUrl, 'ar', sessionId);
-          if (sessionId !== previewSessionId) return;
-
-          if (!noTr) {
-            await sleep(GAP_AR_UR * 1000, sessionId);
-            if (sessionId !== previewSessionId) return;
-            previewMode = 'ur'; drawStage(performance.now() / 1000);
-            status.textContent = `Preview: ${ayahsData[i].ref} (Urdu ${audioSpeed.urdu.toFixed(2)}x)`;
-            await playUrl(ayahsData[i].urUrl, 'ur', sessionId);
-            if (sessionId !== previewSessionId) return;
-          }
-          await sleep(GAP_NEXT_AYAH * 1000, sessionId);
-        }
-
-        if (sessionId !== previewSessionId) return;
-        if (document.getElementById('outroEnabled').checked) {
-          stageView = 'outro';
-          status.textContent = 'Preview: Sadaq Allah-ul-Azeem & Sadqa-e-Jariya Outro';
-          const t = performance.now();
-          while (performance.now() - t < OUTRO_DURATION * 1000) {
-            if (sessionId !== previewSessionId) return;
-            drawStage(performance.now() / 1000);
-            await sleep(80, sessionId);
-          }
-          if (sessionId !== previewSessionId) return;
-          stageView = 'ayah'; drawStage();
-        }
-        status.textContent = 'Preview complete.';
-      } finally {
-        if (sessionId === previewSessionId) {
-          setPreviewButtonState(false);
-        }
-      }
-    }
-
-    async function loadAudioBuffer(ctx, url) {
-      const res = await fetch(url);
-      if (!res.ok) throw new Error('Audio fetch failed');
-      return await ctx.decodeAudioData(await res.arrayBuffer());
-    }
-
-    function stretchBufferPreservePitch(buffer, rate) {
-      if (!buffer || Math.abs(rate - 1.0) < 0.01) return buffer;
-      const sr = buffer.sampleRate;
-      const chCount = buffer.numberOfChannels;
-      const inLen = buffer.length;
-      const outLen = Math.max(1, Math.round(inLen / rate));
-      const outBuf = new AudioBuffer({ length: outLen, numberOfChannels: chCount, sampleRate: sr });
-
-      const frameSize = Math.round(sr * 0.032);
-      const hopOut = Math.round(frameSize * 0.5);
-      const hopIn = hopOut * rate;
-      const searchRadius = Math.round(sr * 0.008);
-
-      const win = new Float32Array(frameSize);
-      for (let i = 0; i < frameSize; i++) {
-        win[i] = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (frameSize - 1)));
-      }
-
-      for (let ch = 0; ch < chCount; ch++) {
-        const inp = buffer.getChannelData(ch);
-        const out = outBuf.getChannelData(ch);
-        const norm = new Float32Array(outLen);
-
-        let inPos = 0;
-        for (let outPos = 0; outPos < outLen; outPos += hopOut) {
-          const targetIn = Math.round(inPos);
-          let bestIn = targetIn;
-          let bestScore = -Infinity;
-
-          if (outPos > 0 && targetIn > searchRadius && targetIn + frameSize + searchRadius < inLen) {
-            const startSearch = Math.max(0, targetIn - searchRadius);
-            const endSearch = Math.min(inLen - frameSize, targetIn + searchRadius);
-            for (let cand = startSearch; cand <= endSearch; cand += 2) {
-              let dot = 0;
-              for (let k = 0; k < frameSize; k += 4) {
-                const prevSample = outPos + k < outLen ? out[outPos + k] : 0;
-                dot += prevSample * inp[cand + k];
-              }
-              if (dot > bestScore) { bestScore = dot; bestIn = cand; }
-            }
-          }
-
-          for (let k = 0; k < frameSize && outPos + k < outLen; k++) {
-            const sIdx = Math.min(inLen - 1, bestIn + k);
-            const w = win[k];
-            out[outPos + k] += inp[sIdx] * w;
-            norm[outPos + k] += w;
-          }
-          inPos += hopIn;
-        }
-
-        for (let i = 0; i < outLen; i++) {
-          if (norm[i] > 1e-4) out[i] /= norm[i];
-        }
-      }
-      return outBuf;
-    }
-
-    const EXPORT_PRESETS = [
-      {
-        id: 'yt_tt_max',
-        title: 'TikTok & YouTube Shorts MAX',
-        badge: 'MAX QUALITY',
-        badgeClass: 'max',
-        desc: '1080×1920 Full HD • 60 FPS • 16 Mbps Video + 256 kbps Audio (Zero compression blur)',
-        width: 1080,
-        height: 1920,
-        fps: 60,
-        videoBitsPerSecond: 16_000_000,
-        audioBitsPerSecond: 256_000
-      },
-      {
-        id: 'hd_high',
-        title: 'High Quality Reel (Recommended)',
-        badge: '1080p HD',
-        badgeClass: '',
-        desc: '1080×1920 Full HD • 30 FPS • 10 Mbps Video + 192 kbps Audio (Sharp text & fast upload)',
-        width: 1080,
-        height: 1920,
-        fps: 30,
-        videoBitsPerSecond: 10_000_000,
-        audioBitsPerSecond: 192_000
-      },
-      {
-        id: 'balanced_720',
-        title: 'Balanced Social (720p HD)',
-        badge: '720p',
-        badgeClass: '',
-        desc: '720×1280 HD • 30 FPS • 5 Mbps Video + 160 kbps Audio (WhatsApp / Insta Status friendly)',
-        width: 720,
-        height: 1280,
-        fps: 30,
-        videoBitsPerSecond: 5_000_000,
-        audioBitsPerSecond: 160_000
-      },
-      {
-        id: 'data_saver',
-        title: 'Lite / Fast Share (540p)',
-        badge: 'LITE',
-        badgeClass: '',
-        desc: '540×960 • 24 FPS • 2.5 Mbps Video + 128 kbps Audio (Low data & quick preview)',
-        width: 540,
-        height: 960,
-        fps: 24,
-        videoBitsPerSecond: 2_500_000,
-        audioBitsPerSecond: 128_000
-      }
-    ];
-    let selectedExportPresetId = 'yt_tt_max';
-
-    function getEstimatedReelSeconds() {
-      if (!ayahsData.length) return 0;
-      const ayahsSec = ayahsData.reduce((acc, it) => acc + computeAyahDuration(it), 0);
-      const outroSec = document.getElementById('outroEnabled').checked ? OUTRO_DURATION : 0;
-      return ayahsSec + outroSec;
-    }
-
-    function formatFileSize(bytes) {
-      if (!isFinite(bytes) || bytes <= 0) return '0 B';
-      if (bytes < 1024) return `${bytes} B`;
-      const kb = bytes / 1024;
-      if (kb < 1024) return `${kb.toFixed(1)} KB`;
-      const mb = kb / 1024;
-      if (mb >= 1024) return `${(mb / 1024).toFixed(2)} GB`;
-      if (mb >= 10) return `${mb.toFixed(1)} MB`;
-      return `${mb.toFixed(2)} MB`;
-    }
-
-    function estimatePresetBytes(preset, durationSec) {
-      const vbrFactor = 0.55;
-      const videoBits = preset.videoBitsPerSecond * vbrFactor * Math.max(1, durationSec);
-      const audioBits = preset.audioBitsPerSecond * Math.max(1, durationSec);
-      return (videoBits + audioBits) / 8;
-    }
-
-    function renderExportPresetList() {
-      const listEl = document.getElementById('exportPresetList');
-      const metaEl = document.getElementById('exportModalMeta');
-      const durSec = getEstimatedReelSeconds();
-      metaEl.textContent = `Total Reel Duration: ${formatTime(durSec)} (${durSec.toFixed(1)}s) • Est. VBR size shown per quality`;
-      listEl.innerHTML = '';
-
-      EXPORT_PRESETS.forEach(p => {
-        const estBytes = estimatePresetBytes(p, durSec);
-        const item = document.createElement('div');
-        item.className = `preset-item ${p.id === selectedExportPresetId ? 'selected' : ''}`;
-        item.onclick = () => {
-          selectedExportPresetId = p.id;
-          renderExportPresetList();
-        };
-        item.innerHTML = `
-          <div>
-            <div class="preset-title">
-              <span>${p.title}</span>
-              <span class="preset-tag ${p.badgeClass}">${p.badge}</span>
-            </div>
-            <div class="preset-desc">${p.desc}</div>
-          </div>
-          <div class="preset-size">
-            ~${formatFileSize(estBytes)}
-            <small>${p.width}×${p.height} @ ${p.fps}fps</small>
-          </div>
-        `;
-        listEl.appendChild(item);
-      });
-    }
-
-    function openExportModal() {
-      if (!ayahsData.length) return;
-      stopPreview('');
-      renderExportPresetList();
-      document.getElementById('exportModal').classList.add('open');
-    }
-
-    function closeExportModal() {
-      document.getElementById('exportModal').classList.remove('open');
-    }
-
-    function confirmAndRenderReel() {
-      const preset = EXPORT_PRESETS.find(p => p.id === selectedExportPresetId) || EXPORT_PRESETS[0];
-      closeExportModal();
-      renderReel(preset);
-    }
-
-    async function seekVideoToTime(videoEl, targetTime) {
-      if (!videoEl || !isFinite(videoEl.duration) || videoEl.duration <= 0) return;
-      const t = ((targetTime % videoEl.duration) + videoEl.duration) % videoEl.duration;
-      if (Math.abs(videoEl.currentTime - t) < 0.015 && videoEl.readyState >= 2) return;
-      await new Promise(resolve => {
-        let done = false;
-        const finish = () => {
-          if (done) return;
-          done = true;
-          videoEl.removeEventListener('seeked', finish);
-          resolve();
-        };
-        videoEl.addEventListener('seeked', finish, { once: true });
-        try {
-          videoEl.currentTime = t;
-        } catch {
-          finish();
-        }
-        setTimeout(finish, 180);
-      });
-    }
-
-    function presentExportBlob(blob, filename, summaryText, preset, durationSec) {
-      const status = document.getElementById('status');
-      const vid = document.getElementById('reelPreview');
-      const dl = document.getElementById('downloadReel');
-
-      if (!blob || blob.size < 1024) {
-        status.textContent = `Export failed: output sirf ${blob ? blob.size : 0} bytes bana (encoder/codec check karein).`;
-        vid.style.display = 'none';
-        dl.style.display = 'none';
-        return false;
-      }
-
-      const url = URL.createObjectURL(blob);
-      vid.src = url;
-      vid.style.display = 'inline-block';
-      dl.href = url;
-      dl.download = filename;
-      dl.textContent = `⬇ Reel Download Karein (${formatFileSize(blob.size)})`;
-      dl.style.display = 'inline-block';
-      status.textContent = `${summaryText} • Actual Size: ${formatFileSize(blob.size)}`;
-
-      const surah = parseInt(document.getElementById('surah').value, 10);
-      const fromAyah = parseInt(document.getElementById('fromAyah').value, 10);
-      const toAyah = parseInt(document.getElementById('toAyah').value, 10);
-      const surahName = surahMetaCache[surah]?.name || (ayahsData[0]?.ref || '').split(' (')[0] || '';
-      recordGeneratedReel({
-        id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-        surah,
-        surahName,
-        fromAyah,
-        toAyah,
-        withoutTranslation: isWithoutTranslation(),
-        presetLabel: `${preset.badge} (${preset.fps}fps)`,
-        durationText: formatTime(durationSec),
-        sizeText: formatFileSize(blob.size),
-        filename,
-        createdAt: new Date().toLocaleString()
-      });
-      return true;
-    }
-
-    async function renderReel(preset = EXPORT_PRESETS[0]) {
-      stopPreview('');
-      const status = document.getElementById('status');
-      const renderBtn = document.getElementById('renderBtn');
-      const noTr = isWithoutTranslation();
-      const outroEnabled = document.getElementById('outroEnabled').checked;
-      const urduClarityEq = document.getElementById('urduClarityEq').checked;
-      const activeClipConfigs = activeClipIdx === -1 ? [] : bgClips.map(c => ({ ...c }));
-      renderBtn.disabled = true;
-
-      const outW = preset.width || W;
-      const outH = preset.height || H;
-      const outFps = preset.fps || 30;
-
-      const masterCanvas = document.createElement('canvas'); masterCanvas.width = W; masterCanvas.height = H;
-      const masterCtx = masterCanvas.getContext('2d');
-
-      const outCanvas = document.createElement('canvas'); outCanvas.width = outW; outCanvas.height = outH;
-      const outCtx = outCanvas.getContext('2d', { alpha: false });
-      outCtx.imageSmoothingEnabled = true;
-      outCtx.imageSmoothingQuality = 'high';
-
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      const decodeCtx = new AudioCtx();
-
-      const segments = []; let cursor = 0;
-      try {
-        for (const item of ayahsData) {
-          status.textContent = `Audio load & speed stretch: ${item.ref}...`;
-          const rawAr = await loadAudioBuffer(decodeCtx, item.arUrl);
-          const arBuf = stretchBufferPreservePitch(rawAr, audioSpeed.quran);
-          segments.push({ item, mode: 'ar', start: cursor, duration: arBuf.duration, buffer: arBuf });
-          cursor += arBuf.duration + (noTr ? GAP_NEXT_AYAH : GAP_AR_UR);
-
-          if (!noTr) {
-            const rawUr = await loadAudioBuffer(decodeCtx, item.urUrl);
-            const urBuf = stretchBufferPreservePitch(rawUr, audioSpeed.urdu);
-            segments.push({ item, mode: 'ur', start: cursor, duration: urBuf.duration, buffer: urBuf });
-            cursor += urBuf.duration + GAP_NEXT_AYAH;
-          }
-        }
-      } catch (e) {
-        decodeCtx.close().catch(() => {});
-        status.textContent = 'Browser CORS error: HTTPS / Live Server par khol kar try karein.';
-        renderBtn.disabled = false; return;
-      }
-
-      if (outroEnabled) {
-        segments.push({ item: ayahsData[0], mode: 'outro', start: cursor, duration: OUTRO_DURATION, buffer: null });
-        cursor += OUTRO_DURATION;
-      }
-
-      const exportVideos = [];
-      for (const clip of (activeClipIdx === -1 ? [] : bgClips)) {
-        const v = document.createElement('video');
-        v.src = clip.url;
-        v.loop = true;
-        v.muted = true;
-        v.playsInline = true;
-        v.preload = 'auto';
-        await new Promise(res => {
-          if (v.readyState >= 2) { res(); return; }
-          v.onloadeddata = () => res();
-          v.onerror = () => res();
-          setTimeout(res, 2500);
-        });
-        exportVideos.push(v);
-      }
-
-      function drawExportBg(ctx, elapsed, darkAlpha) {
-        ctx.save();
-        ctx.globalCompositeOperation = 'source-over';
-        ctx.globalAlpha = 1;
-        ctx.shadowBlur = 0;
-        ctx.filter = 'none';
-        ctx.clearRect(0, 0, W, H);
-
-        if (exportVideos.length > 0) {
-          const { idx, nextIdx, posInSlot, slotDur } = resolveClipAtTime(elapsed, activeClipConfigs);
-          const blendWindow = Math.min(0.45, slotDur * 0.25);
-
-          const curVid = exportVideos[idx];
-          if (curVid && curVid.readyState >= 2) drawVideoCover(ctx, curVid);
-          else drawGradientBg(ctx);
-
-          if (exportVideos.length > 1 && posInSlot > slotDur - blendWindow) {
-            const nxtVid = exportVideos[nextIdx];
-            if (nxtVid && nxtVid.readyState >= 2) {
-              const alpha = Math.min(1, (posInSlot - (slotDur - blendWindow)) / blendWindow);
-              ctx.save(); ctx.globalAlpha = alpha; drawVideoCover(ctx, nxtVid); ctx.restore();
-            }
-          }
-        } else {
-          drawGradientBg(ctx);
-        }
-        drawDarkScrim(ctx, darkAlpha);
-        ctx.restore();
-      }
-
-      const hasMp4Muxer = typeof Mp4Muxer !== 'undefined' && typeof VideoEncoder !== 'undefined' && typeof AudioEncoder !== 'undefined';
-      let canUseWebCodecsMp4 = false;
-      let selectedAvcCodec = 'avc1.4d002a';
-      let fallbackReason = '';
-
-      if (hasMp4Muxer) {
-        const avcCandidates = [
-          'avc1.4d002a',
-          'avc1.64002a',
-          'avc1.4d0028',
-          'avc1.42E028',
-          'avc1.42001f'
-        ];
-        for (const c of avcCandidates) {
-          try {
-            const sup = await VideoEncoder.isConfigSupported({
-              codec: c,
-              width: outW,
-              height: outH,
-              bitrate: preset.videoBitsPerSecond,
-              framerate: outFps
-            });
-            if (sup && sup.supported) {
-              selectedAvcCodec = c;
-              canUseWebCodecsMp4 = true;
-              break;
-            }
-          } catch {}
-        }
-      }
-
-      if (canUseWebCodecsMp4) {
-        try {
-          status.textContent = 'Audio master mix taiyar ho raha hai (48kHz Stereo AAC)...';
-          const sampleRate = 48000;
-          const totalSamples = Math.ceil((cursor + 0.1) * sampleRate);
-          const offlineCtx = new OfflineAudioContext(2, totalSamples, sampleRate);
-
-          for (const seg of segments) {
-            if (!seg.buffer) continue;
-            const src = offlineCtx.createBufferSource();
-            src.buffer = seg.buffer;
-
-            const gain = offlineCtx.createGain();
-            gain.gain.value = seg.mode === 'ur' ? audioMix.urdu : audioMix.quran;
-
-            if (seg.mode === 'ur' && urduClarityEq) {
-              const hp = offlineCtx.createBiquadFilter();
-              hp.type = 'highpass';
-              hp.frequency.value = 110;
-
-              const eq = offlineCtx.createBiquadFilter();
-              eq.type = 'peaking';
-              eq.frequency.value = 2800;
-              eq.Q.value = 1.0;
-              eq.gain.value = 4.5;
-
-              const comp = offlineCtx.createDynamicsCompressor();
-              comp.threshold.value = -18;
-              comp.ratio.value = 3;
-
-              src.connect(hp);
-              hp.connect(eq);
-              eq.connect(comp);
-              comp.connect(gain);
-            } else {
-              src.connect(gain);
-            }
-            gain.connect(offlineCtx.destination);
-            src.start(seg.start);
-          }
-
-          if (audioMix.bg > 0.001 && activeClipIdx !== -1 && bgClips.length > 0) {
-            for (const clip of bgClips) {
-              try {
-                const bgRaw = await loadAudioBuffer(decodeCtx, clip.url);
-                clip._audioBuf = bgRaw;
-              } catch {}
-            }
-            let bgCursor = 0;
-            while (bgCursor < cursor) {
-              const { idx, slotDur } = resolveClipAtTime(bgCursor + 0.01, activeClipConfigs);
-              const clip = bgClips[idx];
-              const playLen = Math.min(slotDur, cursor - bgCursor);
-              if (clip && clip._audioBuf && playLen > 0.05) {
-                const bSrc = offlineCtx.createBufferSource();
-                bSrc.buffer = clip._audioBuf;
-                bSrc.loop = true;
-                const bGain = offlineCtx.createGain();
-                bGain.gain.value = audioMix.bg;
-                bSrc.connect(bGain);
-                bGain.connect(offlineCtx.destination);
-                bSrc.start(bgCursor, 0, playLen);
-              }
-              bgCursor += Math.max(0.25, slotDur);
-            }
-          }
-
-          const renderedAudio = await offlineCtx.startRendering();
-          await decodeCtx.close().catch(() => {});
-
-          const muxer = new Mp4Muxer.Muxer({
-            target: new Mp4Muxer.ArrayBufferTarget(),
-            video: {
-              codec: 'avc',
-              width: outW,
-              height: outH
-            },
-            audio: {
-              codec: 'aac',
-              numberOfChannels: 2,
-              sampleRate: sampleRate
-            },
-            fastStart: 'in-memory',
-            firstTimestampBehavior: 'offset'
-          });
-
-          let encoderError = null;
-          const videoEncoder = new VideoEncoder({
-            output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
-            error: (e) => { encoderError = e; }
-          });
-
-          videoEncoder.configure({
-            codec: selectedAvcCodec,
-            width: outW,
-            height: outH,
-            bitrate: preset.videoBitsPerSecond,
-            framerate: outFps,
-            avc: { format: 'avc' }
-          });
-
-          const audioEncoder = new AudioEncoder({
-            output: (chunk, meta) => muxer.addAudioChunk(chunk, meta),
-            error: (e) => { encoderError = e; }
-          });
-
-          audioEncoder.configure({
-            codec: 'mp4a.40.2',
-            numberOfChannels: 2,
-            sampleRate: sampleRate,
-            bitrate: preset.audioBitsPerSecond
-          });
-
-          const ch0 = renderedAudio.getChannelData(0);
-          const ch1 = renderedAudio.numberOfChannels > 1 ? renderedAudio.getChannelData(1) : ch0;
-          const chunkFrames = 1024;
-          for (let offset = 0; offset < renderedAudio.length; offset += chunkFrames) {
-            if (encoderError) throw encoderError;
-            const len = Math.min(chunkFrames, renderedAudio.length - offset);
-            const planar = new Float32Array(len * 2);
-            planar.set(ch0.subarray(offset, offset + len), 0);
-            planar.set(ch1.subarray(offset, offset + len), len);
-
-            const audioData = new AudioData({
-              format: 'f32-planar',
-              sampleRate: sampleRate,
-              numberOfFrames: len,
-              numberOfChannels: 2,
-              timestamp: Math.round((offset / sampleRate) * 1_000_000),
-              data: planar
-            });
-            audioEncoder.encode(audioData);
-            audioData.close();
-          }
-          await audioEncoder.flush();
-          audioEncoder.close();
-
-          const totalFrames = Math.ceil(cursor * outFps);
-          const frameDurUs = Math.round(1_000_000 / outFps);
-          const keyInterval = outFps * 2;
-
-          for (let f = 0; f < totalFrames; f++) {
-            if (encoderError) throw encoderError;
-            const elapsed = f / outFps;
-
-            if (exportVideos.length > 0) {
-              const { idx, nextIdx, posInSlot, slotDur } = resolveClipAtTime(elapsed, activeClipConfigs);
-              await seekVideoToTime(exportVideos[idx], posInSlot);
-              const blendWindow = Math.min(0.45, slotDur * 0.25);
-              if (exportVideos.length > 1 && posInSlot > slotDur - blendWindow) {
-                await seekVideoToTime(exportVideos[nextIdx], posInSlot - (slotDur - blendWindow));
-              }
-            }
-
-            masterCtx.globalCompositeOperation = 'source-over';
-            masterCtx.globalAlpha = 1;
-            masterCtx.shadowBlur = 0;
-            masterCtx.filter = 'none';
-            masterCtx.clearRect(0, 0, W, H);
-
-            const active = segments.find(s => elapsed >= s.start && elapsed <= s.start + s.duration + 0.35) || segments[segments.length - 1];
-            const fadeIn = Math.min(1, Math.max(0, elapsed - active.start) / 0.45);
-            renderScene(masterCtx, active.item, active.mode, elapsed, fadeIn, drawExportBg);
-
-            outCtx.fillStyle = '#050811';
-            outCtx.fillRect(0, 0, outW, outH);
-            outCtx.drawImage(masterCanvas, 0, 0, outW, outH);
-
-            const frame = new VideoFrame(outCanvas, {
-              timestamp: f * frameDurUs,
-              duration: frameDurUs
-            });
-            videoEncoder.encode(frame, { keyFrame: f % keyInterval === 0 });
-            frame.close();
-
-            if (f % Math.max(1, Math.round(outFps / 3)) === 0) {
-              stageCtx.clearRect(0, 0, W, H);
-              stageCtx.drawImage(masterCanvas, 0, 0);
-              const clipNum = exportVideos.length ? ` | Clip ${resolveClipAtTime(elapsed, activeClipConfigs).idx + 1}/${exportVideos.length}` : '';
-              status.textContent = `MP4 Encoding (${preset.badge} ${outFps}fps)... ${Math.min(100, Math.round((f / totalFrames) * 100))}%${clipNum}`;
-              await new Promise(r => setTimeout(r, 0));
-            }
-
-            while (videoEncoder.encodeQueueSize > 12) {
-              await new Promise(r => setTimeout(r, 5));
-            }
-          }
-
-          await videoEncoder.flush();
-          videoEncoder.close();
-          muxer.finalize();
-
-          exportVideos.forEach(v => { v.pause(); v.removeAttribute('src'); v.load(); });
-
-          const mp4Buffer = muxer.target.buffer;
-          const blob = new Blob([mp4Buffer], { type: 'video/mp4' });
-          const filename = `SunKSamajh_Reel_${preset.width}x${preset.height}_${outFps}fps.mp4`;
-          presentExportBlob(
-            blob,
-            filename,
-            `MP4 Export Complete! (${preset.title} • TikTok/YT/Mobile Ready)`,
-            preset,
-            cursor
-          );
-          renderBtn.disabled = false;
-          return;
-        } catch (err) {
-          fallbackReason = err?.message || 'encoder error';
-          console.warn('WebCodecs MP4 fallback triggered:', err);
-          status.textContent = `MP4 encoder fallback (${fallbackReason}) — switching to recorder...`;
-        }
-      }
-
-      const fallbackAudioCtx = new AudioCtx();
-      const dest = fallbackAudioCtx.createMediaStreamDestination();
-
-      exportVideos.forEach(v => {
-        v.muted = audioMix.bg <= 0.001;
-        v.volume = Math.min(1, audioMix.bg);
-        v.play().catch(() => {});
-        try {
-          const vSrc = fallbackAudioCtx.createMediaElementSource(v);
-          const vGain = fallbackAudioCtx.createGain();
-          vGain.gain.value = audioMix.bg;
-          vSrc.connect(vGain);
-          vGain.connect(dest);
+          const res = await fetch(`https://api.alquran.cloud/v1/ayah/${s}:${a}/editions/quran-uthmani,ur.jalandhry`);
+          const j = await res.json();
+          if (j.code === 200) { arText = j.data[0].text; urText = j.data[1].text; surahAr = j.data[0].surah.name; ref = `${j.data[0].surah.englishName} (${s}:${a})`; }
         } catch {}
-      });
-
-      const stream = outCanvas.captureStream(outFps);
-      dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
-      const preferredMimes = [
-        'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
-        'video/mp4;codecs=avc1,mp4a.40.2',
-        'video/mp4',
-        'video/webm;codecs=vp8,opus',
-        'video/webm'
-      ];
-      const mimeType = preferredMimes.find(m => MediaRecorder.isTypeSupported(m)) || 'video/webm';
-      const isMp4Fallback = mimeType.startsWith('video/mp4');
-      let recorder;
-      try {
-        recorder = new MediaRecorder(stream, {
-          mimeType,
-          videoBitsPerSecond: preset.videoBitsPerSecond,
-          audioBitsPerSecond: preset.audioBitsPerSecond
-        });
-      } catch {
-        recorder = new MediaRecorder(stream, { mimeType });
+        ayahsData.push({ surah: s, ayah: a, surahAr, ref, arText, urText, arUrl, urUrl, arDur: 6, urDur: 6 });
       }
-      const chunks = [];
-      recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
-      const done = new Promise(r => { recorder.onstop = r; });
-      recorder.start(1000);
-
-      for (const seg of segments) {
-        if (!seg.buffer) continue;
-        const src = fallbackAudioCtx.createBufferSource();
-        src.buffer = seg.buffer;
-
-        const gain = fallbackAudioCtx.createGain();
-        gain.gain.value = seg.mode === 'ur' ? audioMix.urdu : audioMix.quran;
-
-        if (seg.mode === 'ur' && urduClarityEq) {
-          const hp = fallbackAudioCtx.createBiquadFilter();
-          hp.type = 'highpass';
-          hp.frequency.value = 110;
-
-          const eq = fallbackAudioCtx.createBiquadFilter();
-          eq.type = 'peaking';
-          eq.frequency.value = 2800;
-          eq.Q.value = 1.0;
-          eq.gain.value = 4.5;
-
-          const comp = fallbackAudioCtx.createDynamicsCompressor();
-          comp.threshold.value = -18;
-          comp.ratio.value = 3;
-
-          src.connect(hp);
-          hp.connect(eq);
-          eq.connect(comp);
-          comp.connect(gain);
-        } else {
-          src.connect(gain);
-        }
-
-        gain.connect(dest);
-        src.start(fallbackAudioCtx.currentTime + seg.start);
-      }
-
-      const t0 = performance.now();
-      function frame(now) {
-        const elapsed = (now - t0) / 1000;
-        if (elapsed >= cursor) { recorder.stop(); return; }
-        masterCtx.globalCompositeOperation = 'source-over';
-        masterCtx.globalAlpha = 1;
-        masterCtx.shadowBlur = 0;
-        masterCtx.filter = 'none';
-        masterCtx.clearRect(0, 0, W, H);
-
-        const active = segments.find(s => elapsed >= s.start && elapsed <= s.start + s.duration + 0.35) || segments[segments.length - 1];
-        const fadeIn = Math.min(1, Math.max(0, elapsed - active.start) / 0.45);
-        renderScene(masterCtx, active.item, active.mode, elapsed, fadeIn, drawExportBg);
-
-        outCtx.fillStyle = '#050811';
-        outCtx.fillRect(0, 0, outW, outH);
-        outCtx.drawImage(masterCanvas, 0, 0, outW, outH);
-
-        stageCtx.clearRect(0, 0, W, H);
-        stageCtx.drawImage(masterCanvas, 0, 0);
-        const clipNum = exportVideos.length ? ` | Clip ${resolveClipAtTime(elapsed, activeClipConfigs).idx + 1}/${exportVideos.length}` : '';
-        status.textContent = `Exporting (${preset.badge} ${outFps}fps)... ${Math.min(100, Math.round((elapsed / cursor) * 100))}%${clipNum}`;
-        requestAnimationFrame(frame);
-      }
-      requestAnimationFrame(frame);
-      await done;
-
-      exportVideos.forEach(v => { v.pause(); v.removeAttribute('src'); v.load(); });
-      decodeCtx.close().catch(() => {});
-      fallbackAudioCtx.close().catch(() => {});
-
-      const ext = isMp4Fallback ? 'mp4' : 'webm';
-      const blob = new Blob(chunks, { type: mimeType });
-      const note = fallbackReason ? ` (fallback: ${fallbackReason})` : '';
-      const filename = `SunKSamajh_Reel_${preset.width}x${preset.height}_${outFps}fps.${ext}`;
-      presentExportBlob(
-        blob,
-        filename,
-        `Export complete! (${preset.title}${note})`,
-        preset,
-        cursor
-      );
-      renderBtn.disabled = false;
+      renderAyahCards(); updateTotalDurationBanner(); drawStage();
+      document.getElementById('playBtn').disabled = false; document.getElementById('renderBtn').disabled = false;
     }
 
-    let deferredInstallPrompt = null;
-    const installBtn = document.getElementById('installAppBtn');
-    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-    const isIosSafari = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
-
-    if (isStandalone) { installBtn.textContent = '✓ Installed'; installBtn.disabled = true; }
-    else if (isIosSafari) { installBtn.textContent = '📲 Add to Home Screen'; }
-
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault(); deferredInstallPrompt = e;
-      installBtn.textContent = '📲 Install App'; installBtn.disabled = false;
-    });
-
-    installBtn.addEventListener('click', async () => {
-      if (deferredInstallPrompt) {
-        deferredInstallPrompt.prompt();
-        const choice = await deferredInstallPrompt.userChoice;
-        deferredInstallPrompt = null;
-        if (choice.outcome === 'accepted') { installBtn.textContent = '✓ Installed'; installBtn.disabled = true; }
-        return;
-      }
-      document.getElementById('status').textContent = isIosSafari
-        ? 'iPhone/iPad mein: Share button → Add to Home Screen dabayein.'
-        : 'Browser menu (⋮) → Install app / Add to Home Screen use karein.';
-    });
-
-    window.addEventListener('appinstalled', () => {
-      deferredInstallPrompt = null; installBtn.textContent = '✓ Installed'; installBtn.disabled = true;
-      document.getElementById('status').textContent = '#SunKSamajh app install ho gayi hai!';
-    });
-
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+    function loadReelHistory() { reelHistory = [...SEEDED_REELS]; renderReelHistory(); }
+    function renderReelHistory() {
+      document.getElementById('historyTitle').textContent = `Generated Videos Record (${reelHistory.length})`;
+      document.getElementById('historyList').innerHTML = reelHistory.map(r => `<div class="history-item"><div><div class="history-main">Surah ${r.surah} (${r.fromAyah}-${r.toAyah})</div><div class="history-meta">${r.presetLabel} • ${r.createdAt}</div></div></div>`).join('');
     }
+    function syncSurahMeta() {}
+    function checkDuplicateRange() {}
+    function saveCloudConfig() {}
+    function pullCloudHistory() {}
+    function pushCloudHistory() {}
+    function exportHistoryJson() {}
+    function clearReelHistory() { reelHistory = []; renderReelHistory(); }
+    function updateClipRotateLabel() { document.getElementById('clipRotateVal').textContent = `${document.getElementById('clipRotateSec').value}s`; }
+    function openPastedPin() {}
+    function clearPinUrl() { document.getElementById('pinUrlInput').value = ''; }
+    function togglePreview() { previewIndex = (previewIndex + 1) % Math.max(1, ayahsData.length); drawStage(); }
 
-    initLogos();
-    restorePrefs();
-    loadReelHistory();
-    syncSurahMeta();
-    updateChipsAndLabels();
-    updateTotalDurationBanner();
-    drawStage();
+    document.getElementById('bgVideoInput').addEventListener('change', e => {
+      const f = e.target.files[0]; if (!f) return;
+      bgVideoEl = document.createElement('video'); bgVideoEl.src = URL.createObjectURL(f); bgVideoEl.loop = true; bgVideoEl.muted = true; bgVideoEl.playsInline = true;
+      bgVideoEl.play().catch(() => {});
+      const loop = () => { drawStage(); if (bgVideoEl && !bgVideoEl.paused) requestAnimationFrame(loop); };
+      requestAnimationFrame(loop);
+    });
+
+    restorePrefs(); loadReelHistory(); updateChipsAndLabels(); drawStage();
   </script>
 </body>
 </html>
