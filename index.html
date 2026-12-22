@@ -566,8 +566,8 @@
     let videoFormat = 'portrait';
     let savedLayouts = {};
     const OUTRO_DURATION = 5.0;
-    const GAP_AR_UR = 0.4;
-    const GAP_NEXT_AYAH = 0.5;
+    const GAP_AR_UR = 0.0;
+    const GAP_NEXT_AYAH = 0.0;
     const STORAGE_KEY = 'sunksamajh_reel_prefs_v8';
     const HISTORY_KEY = 'sunksamajh_generated_reels_v1';
     const CLOUD_CFG_KEY = 'sunksamajh_cloud_sync_v1';
@@ -616,6 +616,7 @@
     let tintedSurahCanvas = null;
     let tintedSurahColor = '';
     let activePreviewAudio = null;
+    let preloadedNextAudio = null;
     let previewSessionId = 0;
     let isPreviewPlaying = false;
     let previewSleepTimer = null;
@@ -626,6 +627,18 @@
     const layout = { surahY: 225, refY: 415, arabicY: 620, urduY: 1060, fontScale: 1, surahScale: 1 };
     const audioMix = { quran: 1.0, urdu: 1.2, bg: 0.0 };
     const audioSpeed = { quran: 1.0, urdu: 1.0 };
+
+    function getCachedBgVideo(clip) {
+      if (!clip._videoEl) {
+        const v = document.createElement('video');
+        v.src = clip.url;
+        v.loop = true;
+        v.playsInline = true;
+        v.preload = 'auto';
+        clip._videoEl = v;
+      }
+      return clip._videoEl;
+    }
 
     function setCloudStatus(msg, isError = false) {
       const el = document.getElementById('cloudStatus');
@@ -902,6 +915,14 @@
           aud.removeAttribute('src');
           aud.load();
         } catch {}
+      }
+
+      if (preloadedNextAudio) {
+        try {
+          preloadedNextAudio.pause();
+          preloadedNextAudio.removeAttribute('src');
+        } catch {}
+        preloadedNextAudio = null;
       }
 
       setPreviewButtonState(false);
@@ -1195,7 +1216,6 @@
 
     const AYAH_COUNTS = [7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
 
-    // Sab se aakhri export (id mein waqt hota hai); warna seeded record mein sab se aagay wala
     function lastReel() {
       const time = r => Number(String(r.id).split('_')[0]) || 0;
       return [...reelHistory].sort((a, b) =>
@@ -1343,7 +1363,6 @@
     }
 
     let durationRun = 0;
-    // Target duration ke mutabiq "To Ayah" khud set karein
     async function applyDuration() {
       const run = ++durationRun;
       const target = Number(document.getElementById('targetMin').value) * 60;
@@ -1376,7 +1395,6 @@
       return true;
     }
 
-    // BG videos browser mein save (IndexedDB)
     function clipStore(mode, action) {
       return new Promise((resolve, reject) => {
         const open = indexedDB.open('sunksamajh_bg_clips', 1);
@@ -1438,7 +1456,6 @@
       setSimpleMode(mode === 'simple');
     }
 
-    // Agli aayaat load karein aur aakhri chuni hui quality mein export karein
     async function todayReel() {
       const btn = document.getElementById('todayBtn');
       const genBtn = document.getElementById('genBtn');
@@ -1484,7 +1501,6 @@
       list.innerHTML = '';
       status.textContent = 'Search ho rahi hai...';
 
-      // Pixabay ki shart: results 24 ghante cache karein
       let cache = {};
       try { cache = JSON.parse(localStorage.getItem(PIX_CACHE)) || {}; } catch {}
       for (const k of Object.keys(cache)) if (Date.now() - cache[k].at > 86400000) delete cache[k];
@@ -1503,7 +1519,6 @@
         }
       }
 
-      // Format ke mutabiq vertical / horizontal clips pehle
       const wantTall = videoFormat === 'portrait';
       const isTall = h => (h.videos.medium?.height || 0) > (h.videos.medium?.width || 0);
       const sorted = [...hits].sort((a, b) => Number(isTall(b) === wantTall) - Number(isTall(a) === wantTall));
@@ -1747,15 +1762,17 @@
 
     async function selectBgClip(idx) {
       if (idx < 0 || idx >= bgClips.length) return;
+      if (idx === activeClipIdx && bgVideoEl && !bgVideoEl.paused) return;
       activeClipIdx = idx;
       const clip = bgClips[idx];
-      if (bgVideoEl) { bgVideoEl.pause(); }
-      bgVideoEl = document.createElement('video');
-      bgVideoEl.src = clip.url;
-      bgVideoEl.loop = true;
-      bgVideoEl.playsInline = true;
+      const nextVid = getCachedBgVideo(clip);
+      if (bgVideoEl && bgVideoEl !== nextVid) bgVideoEl.pause();
+      bgVideoEl = nextVid;
       bgVideoEl.muted = audioMix.bg <= 0.001;
       bgVideoEl.volume = Math.min(1, audioMix.bg);
+      if (bgVideoEl.readyState < 2) {
+        await new Promise(r => { bgVideoEl.onloadeddata = r; setTimeout(r, 800); });
+      }
       await bgVideoEl.play().catch(() => {});
       renderClipStrip();
       updateTotalDurationBanner();
@@ -1803,6 +1820,9 @@
 
     function removeBgClip(idx) {
       const removed = bgClips.splice(idx, 1)[0];
+      if (removed && removed._videoEl) {
+        try { removed._videoEl.pause(); removed._videoEl.removeAttribute('src'); } catch {}
+      }
       if (removed && removed.url) URL.revokeObjectURL(removed.url);
       if (removed) clipStore('readwrite', st => st.delete(removed.id)).catch(() => {});
       if (!bgClips.length) {
@@ -1824,7 +1844,6 @@
     let ayahClips = {};
     try { ayahClips = JSON.parse(localStorage.getItem(AYAH_CLIPS_KEY)) || {}; } catch {}
 
-    // Is ayat ke liye chuni hui videos (chunne ki tarteeb mein) ke index
     function assignedClips(item) {
       if (item.bismillah) item = ayahsData[0];
       return (ayahClips[`${item.surah}:${item.ayah}`] || [])
@@ -2006,6 +2025,7 @@
           customDur: false
         };
         bgClips.push(clip);
+        getCachedBgVideo(clip);
         await saveClip(clip);
       }
 
@@ -2229,7 +2249,6 @@
       ctx.globalAlpha = fadeIn * (glowEnabled ? (isAr || noTr ? 1 : 0.55) : 1);
       let y = noTr ? Math.max(layout.arabicY, W > H ? 500 : 740) : layout.arabicY;
       const arBottom = noTr ? H - 200 : layout.urduY - 60;
-      // Lambi ayah ho to font chhota karein taake Urdu par na charhe
       let arFit = arScale, arLines;
       ctx.direction = 'rtl';
       for (;;) {
@@ -2300,13 +2319,11 @@
     let bismItem = null;
     let previewItem = null;
 
-    // Reel mein chalne wali list: pehle Bismillah, phir chuni hui ayaat
     function playItems() {
       const on = document.getElementById('withBismillah').checked;
       return on && bismItem && ayahsData.length ? [bismItem, ...ayahsData] : ayahsData;
     }
 
-    // At-Tawbah mein Bismillah nahi; Fatiha 1 khud Bismillah hai
     async function buildBismillah(surah, fromA, reciter, noTr) {
       if (surah === 9 || (surah === 1 && fromA === 1)) return null;
       const arUrl = `https://everyayah.com/data/${reciter.folder}/001001.mp3`;
@@ -2348,7 +2365,6 @@
           const json = await res.json();
           if (json.code === 200) {
             arText = json.data[0].text; urText = json.data[1].text;
-            // Ayah 1 ke text se Bismillah hatayein (audio mein nahi hoti)
             if (a === 1 && surah !== 1 && surah !== 9) {
               const words = arText.trim().split(/\s+/);
               if (words.length > 4 && words[0].normalize('NFD').replace(/[^\u0621-\u064A]/g, '') === 'بسم') arText = words.slice(4).join(' ');
@@ -2380,6 +2396,7 @@
     }
 
     function sleep(ms, sessionId = previewSessionId) {
+      if (ms <= 0) return Promise.resolve();
       return new Promise(resolve => {
         if (sessionId !== previewSessionId) { resolve(); return; }
         previewSleepResolve = () => {
@@ -2394,14 +2411,35 @@
       });
     }
 
-    function playUrl(url, channel, sessionId) {
+    function preparePreloadedAudio(url, channel) {
+      const a = new Audio();
+      a.preload = 'auto';
+      a._channel = channel;
+      a._url = url;
+      a.src = url;
+      a.load();
+      return a;
+    }
+
+    function playUrl(url, channel, sessionId, nextUrl = null, nextChannel = null) {
       return new Promise(resolve => {
         if (sessionId !== previewSessionId) { resolve(); return; }
-        const a = new Audio(url);
+        let a;
+        if (preloadedNextAudio && preloadedNextAudio._url === url) {
+          a = preloadedNextAudio;
+          preloadedNextAudio = null;
+        } else {
+          a = new Audio(url);
+        }
         a._channel = channel;
         a.volume = Math.min(1, channel === 'ur' ? audioMix.urdu : audioMix.quran);
         applyPitchPreservingRate(a, channel === 'ur' ? audioSpeed.urdu : audioSpeed.quran);
         activePreviewAudio = a;
+
+        if (nextUrl && nextChannel) {
+          preloadedNextAudio = preparePreloadedAudio(nextUrl, nextChannel);
+        }
+
         const finish = () => {
           if (activePreviewAudio === a) activePreviewAudio = null;
           resolve();
@@ -2451,7 +2489,7 @@
           if (sessionId !== previewSessionId) return;
           clearInterval(clipTimer);
           const chosen = assignedClips(list[i]);
-          if (chosen.length) {
+          if (chosen.length > 1) {
             const slotMs = computeAyahDuration(list[i]) * 1000 / chosen.length;
             const startedAt = performance.now();
             if (chosen[0] !== activeClipIdx) await selectBgClip(chosen[0]);
@@ -2459,7 +2497,9 @@
               if (sessionId !== previewSessionId) { clearInterval(clipTimer); return; }
               const k = Math.min(chosen.length - 1, Math.floor((performance.now() - startedAt) / slotMs));
               if (chosen[k] !== activeClipIdx) selectBgClip(chosen[k]);
-            }, 200);
+            }, 250);
+          } else if (chosen.length === 1) {
+            if (chosen[0] !== activeClipIdx) await selectBgClip(chosen[0]);
           } else if (bgClips.length > 1 && activeClipIdx !== -1) {
             const elapsedSec = (performance.now() - seqStart) / 1000;
             const { idx } = resolveClipAtTime(elapsedSec, bgClips);
@@ -2468,7 +2508,10 @@
           if (sessionId !== previewSessionId) return;
           previewItem = list[i]; previewIndex = Math.max(0, ayahsData.indexOf(list[i])); previewMode = 'ar'; drawStage(performance.now() / 1000);
           status.textContent = `Preview: ${list[i].ref} (Arabic ${audioSpeed.quran.toFixed(2)}x)`;
-          await playUrl(list[i].arUrl, 'ar', sessionId);
+
+          const nextArUrl = (!noTr ? null : list[i + 1]?.arUrl) || null;
+          const nextArChan = (!noTr ? null : (list[i + 1] ? 'ar' : null)) || null;
+          await playUrl(list[i].arUrl, 'ar', sessionId, nextArUrl, nextArChan);
           if (sessionId !== previewSessionId) return;
 
           if (!noTr) {
@@ -2478,7 +2521,8 @@
             status.textContent = `Preview: ${list[i].ref} (Urdu ${audioSpeed.urdu.toFixed(2)}x)`;
             const urSource = await previewTarjumaUrl(list[i]);
             if (sessionId !== previewSessionId) return;
-            await playUrl(urSource, 'ur', sessionId);
+            const nextItemAr = list[i + 1]?.arUrl || null;
+            await playUrl(urSource, 'ur', sessionId, nextItemAr, nextItemAr ? 'ar' : null);
             if (sessionId !== previewSessionId) return;
           }
           await sleep(GAP_NEXT_AYAH * 1000, sessionId);
@@ -2507,7 +2551,6 @@
       }
     }
 
-    // Sirf bolne wale hisson ki oonchai (khamoshi shamil nahi)
     function speechRms(buffer) {
       const d = buffer.getChannelData(0);
       let sum = 0, n = 0;
@@ -2515,7 +2558,6 @@
       return n ? Math.sqrt(sum / n) : 0;
     }
 
-    // Tarjuma: rumble saaf, awaz mein thori garmi aur wazahat, aur tilawat ke barabar volume
     async function enhanceTarjuma(buffer, targetRms) {
       const ctx = new OfflineAudioContext(buffer.numberOfChannels, buffer.length, buffer.sampleRate);
       const src = ctx.createBufferSource();
@@ -2541,7 +2583,6 @@
         const d = out.getChannelData(ch);
         for (let i = 0; i < d.length; i++) {
           const v = d[i] * gain, a = Math.abs(v);
-          // 0.8 se oopar narmi se dabayein taake awaz na phate
           d[i] = a <= 0.8 ? v : Math.sign(v) * (0.8 + 0.18 * Math.tanh((a - 0.8) / 0.18));
         }
       }
@@ -2561,7 +2602,6 @@
       return new Blob([view], { type: 'audio/wav' });
     }
 
-    // Preview mein bhi wahi enhanced awaz sunai de jo export mein hogi
     async function previewTarjumaUrl(item) {
       if (!document.getElementById('urduClarityEq').checked) return item.urUrl;
       if (item.urEnhancedUrl) return item.urEnhancedUrl;
@@ -2838,7 +2878,6 @@
       return true;
     }
 
-    // Gap mein pichla segment hi screen par rahe
     function segmentAt(segments, t) {
       let current = segments[0];
       for (const seg of segments) { if (seg.start > t) break; current = seg; }
@@ -2899,7 +2938,6 @@
         cursor += OUTRO_DURATION;
       }
 
-      // Har ayat ka waqt aur us ki chuni hui videos (outro par aakhri ayat wali)
       const spans = playItems().map(item => ({
         start: segments.find(s => s.item === item).start,
         ids: assignedClips(item)
