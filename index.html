@@ -113,6 +113,8 @@
     .controls-left { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
     .controls-bar label { display: inline-flex; align-items: center; gap: 6px; margin: 0; cursor: pointer; }
     input[type="color"] { width: 32px; height: 24px; border: none; background: transparent; cursor: pointer; padding: 0; }
+    select { width: 100%; padding: 8px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 13px; }
+    .stage-frame.landscape { width: 100%; max-width: 480px; height: auto; aspect-ratio: 16 / 9; }
     .outro-box {
       background: #0f172a;
       border: 1px solid #334155;
@@ -305,6 +307,13 @@
 
       <div class="dup-warning" id="dupWarning"></div>
 
+      <div class="grid-2">
+        <div><label>Surah ka Naam</label><select id="surahName" onchange="pickSurah(this.value)"></select></div>
+        <div><label>Video Format</label><select id="videoFormat" onchange="setFormat(this.value)"><option value="portrait">Portrait 9:16 (TikTok / Reels / Shorts)</option><option value="landscape">Landscape 16:9 (YouTube)</option></select></div>
+      </div>
+
+      <div style="margin-bottom:12px;"><label>Qari</label><select id="reciter" onchange="onReciterChange()"></select></div>
+
       <div class="grid-3">
         <div><label id="surahLabel">Surah (1-114)</label><input type="number" id="surah" value="94" min="1" max="114" onchange="syncSurahMeta(); checkDuplicateRange();" oninput="syncSurahMeta(); checkDuplicateRange();"></div>
         <div><label>From Ayah</label><input type="number" id="fromAyah" value="5" min="1" onchange="checkDuplicateRange()" oninput="checkDuplicateRange()"></div>
@@ -410,6 +419,7 @@
       <div class="controls-bar">
         <div class="controls-left">
           <label><input type="checkbox" id="withoutTranslation" onchange="onTranslationModeChange(); checkDuplicateRange();"> Without Translation (Sirf Tilawat)</label>
+          <label><input type="checkbox" id="showCredits" checked onchange="savePrefs(); drawStage()"> Qari & Tarjuma ka Naam</label>
           <label><input type="checkbox" id="glowEnabled" checked onchange="drawStage()"> Audio-Synced Glow</label>
           <label><input type="checkbox" id="outroEnabled" checked onchange="updateTotalDurationBanner(); drawStage()"> Auto Sadqa-e-Jariya Outro</label>
           <label><input type="checkbox" id="urduClarityEq" checked onchange="savePrefs()"> Urdu Clarity EQ</label>
@@ -435,6 +445,13 @@
         <button type="button" class="btn-gold" id="renderBtn" onclick="openExportModal()" disabled>🎬 Export</button>
         <button type="button" class="btn-muted" onclick="resetLayout()">Reset</button>
       </div>
+
+      <div class="btn-row" style="grid-template-columns:1fr 1fr;">
+        <button type="button" onclick="loadNextReel()">⏭ Agli Reel</button>
+        <button type="button" class="btn-muted" onclick="copyCaption()">📋 Caption Copy</button>
+      </div>
+      <button type="button" class="btn-muted" style="margin-top:8px;" onclick="downloadThumbnail()">🖼 Thumbnail Download</button>
+      <textarea id="captionBox" rows="10" style="display:none;width:100%;box-sizing:border-box;margin-top:8px;padding:10px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#fff;font:13px system-ui;"></textarea>
 
       <div class="status" id="status"></div>
 
@@ -509,7 +526,14 @@
   </div>
 
   <script>
-    const W = 1080, H = 1920;
+    let W = 1080, H = 1920;
+    const SURAH_NAMES = 'Al-Fatiha|Al-Baqarah|Aal-e-Imran|An-Nisa|Al-Maidah|Al-Anam|Al-Araf|Al-Anfal|At-Tawbah|Yunus|Hud|Yusuf|Ar-Rad|Ibrahim|Al-Hijr|An-Nahl|Al-Isra|Al-Kahf|Maryam|Ta-Ha|Al-Anbiya|Al-Hajj|Al-Muminun|An-Nur|Al-Furqan|Ash-Shuara|An-Naml|Al-Qasas|Al-Ankabut|Ar-Rum|Luqman|As-Sajdah|Al-Ahzab|Saba|Fatir|Ya-Sin|As-Saffat|Sad|Az-Zumar|Ghafir|Fussilat|Ash-Shura|Az-Zukhruf|Ad-Dukhan|Al-Jathiyah|Al-Ahqaf|Muhammad|Al-Fath|Al-Hujurat|Qaf|Adh-Dhariyat|At-Tur|An-Najm|Al-Qamar|Ar-Rahman|Al-Waqiah|Al-Hadid|Al-Mujadilah|Al-Hashr|Al-Mumtahanah|As-Saff|Al-Jumuah|Al-Munafiqun|At-Taghabun|At-Talaq|At-Tahrim|Al-Mulk|Al-Qalam|Al-Haqqah|Al-Maarij|Nuh|Al-Jinn|Al-Muzzammil|Al-Muddaththir|Al-Qiyamah|Al-Insan|Al-Mursalat|An-Naba|An-Naziat|Abasa|At-Takwir|Al-Infitar|Al-Mutaffifin|Al-Inshiqaq|Al-Buruj|At-Tariq|Al-Ala|Al-Ghashiyah|Al-Fajr|Al-Balad|Ash-Shams|Al-Layl|Ad-Duha|Ash-Sharh|At-Tin|Al-Alaq|Al-Qadr|Al-Bayyinah|Az-Zalzalah|Al-Adiyat|Al-Qariah|At-Takathur|Al-Asr|Al-Humazah|Al-Fil|Quraysh|Al-Maun|Al-Kawthar|Al-Kafirun|An-Nasr|Al-Masad|Al-Ikhlas|Al-Falaq|An-Nas'.split('|');
+    const LAYOUT_DEFAULTS = {
+      portrait: { surahY: 225, refY: 415, arabicY: 620, urduY: 1060, fontScale: 1, surahScale: 1 },
+      landscape: { surahY: 130, refY: 230, arabicY: 400, urduY: 730, fontScale: 1, surahScale: 1 }
+    };
+    let videoFormat = 'portrait';
+    let savedLayouts = {};
     const OUTRO_DURATION = 5.0;
     const GAP_AR_UR = 0.4;
     const GAP_NEXT_AYAH = 0.5;
@@ -677,7 +701,7 @@
     }
 
     function recordGeneratedReel(entry) {
-      reelHistory = mergeHistoryLists([entry], reelHistory);
+      reelHistory = mergeHistoryLists(reelHistory, [entry]);
       saveReelHistory();
       renderReelHistory();
       checkDuplicateRange();
@@ -739,6 +763,7 @@
 
     function clearReelHistory() {
       if (!reelHistory.length) return;
+      if (!confirm('Poora record (cloud samait) delete karna hai?')) return;
       reelHistory = [];
       saveReelHistory();
       renderReelHistory();
@@ -907,6 +932,7 @@
         surahLabel.textContent = 'Surah (1-114)';
         return;
       }
+      document.getElementById('surahName').value = s;
       clearTimeout(surahMetaTimer);
       surahMetaTimer = setTimeout(async () => {
         try {
@@ -1086,6 +1112,193 @@
       savePrefs();
     }
 
+    function pickSurah(n) {
+      const el = document.getElementById('surah');
+      el.value = n;
+      document.getElementById('fromAyah').value = 1;
+      document.getElementById('toAyah').value = 1;
+      syncSurahMeta(); checkDuplicateRange();
+    }
+
+    function initSurahList() {
+      document.getElementById('surahName').innerHTML = SURAH_NAMES
+        .map((name, i) => `<option value="${i + 1}">${i + 1}. ${name}</option>`).join('');
+    }
+
+    function applyFormat(format) {
+      videoFormat = format === 'landscape' ? 'landscape' : 'portrait';
+      const land = videoFormat === 'landscape';
+      W = land ? 1920 : 1080; H = land ? 1080 : 1920;
+      stageCanvas.width = W; stageCanvas.height = H;
+      document.getElementById('videoFormat').value = videoFormat;
+      document.getElementById('stageFrame').classList.toggle('landscape', land);
+      const vid = document.getElementById('reelPreview');
+      vid.style.width = land ? '100%' : '220px';
+      vid.style.height = land ? 'auto' : '391px';
+      document.querySelector('.stage-hint').textContent = `Live ${land ? '16:9' : '9:16'} Stage — Handles drag karke Surah, Ref, Arabic aur Urdu ki jagah set karein`;
+      for (const id of ['surahY', 'refY', 'arabicY', 'urduY']) {
+        const el = document.getElementById(id);
+        el.min = 40; el.max = H - 80; el.value = layout[id];
+      }
+      document.getElementById('fontScale').value = layout.fontScale;
+      document.getElementById('surahScale').value = layout.surahScale;
+    }
+
+    function setFormat(format) {
+      savedLayouts[videoFormat] = { ...layout };
+      Object.assign(layout, LAYOUT_DEFAULTS[format], savedLayouts[format]);
+      applyFormat(format);
+      syncLayoutFromSliders();
+    }
+
+    const AYAH_COUNTS = [7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
+
+    // Sab se aakhri export (id mein waqt hota hai); warna seeded record mein sab se aagay wala
+    function lastReel() {
+      const time = r => Number(String(r.id).split('_')[0]) || 0;
+      return [...reelHistory].sort((a, b) =>
+        time(b) - time(a) || Number(b.surah) - Number(a.surah) || Number(b.toAyah) - Number(a.toAyah))[0];
+    }
+
+    function nextRange(rec) {
+      if (!rec) return { surah: 1, from: 1, to: 7 };
+      let surah = Number(rec.surah);
+      let from = Number(rec.toAyah) + 1;
+      const size = Math.max(1, Number(rec.toAyah) - Number(rec.fromAyah) + 1);
+      if (from > AYAH_COUNTS[surah - 1]) { surah = surah % 114 + 1; from = 1; }
+      return { surah, from, to: Math.min(from + size - 1, AYAH_COUNTS[surah - 1]) };
+    }
+
+    async function loadNextReel() {
+      const next = nextRange(lastReel());
+      document.getElementById('surah').value = next.surah;
+      document.getElementById('fromAyah').value = next.from;
+      document.getElementById('toAyah').value = next.to;
+      document.getElementById('captionBox').style.display = 'none';
+      syncSurahMeta(); checkDuplicateRange();
+      await fetchData();
+    }
+
+    function buildCaption() {
+      const surah = parseInt(document.getElementById('surah').value, 10);
+      const from = parseInt(document.getElementById('fromAyah').value, 10);
+      const to = parseInt(document.getElementById('toAyah').value, 10);
+      const name = SURAH_NAMES[surah - 1];
+      if (!name || !from || !to || from > to || to > AYAH_COUNTS[surah - 1]) return '';
+      const ayat = from === to ? `Ayah ${from}` : `Ayat ${from}-${to}`;
+      const noTr = isWithoutTranslation();
+      return [
+        `Surah ${name} | ${ayat} | ${noTr ? 'Tilawat' : 'Urdu Tarjuma ke saath'}`,
+        '',
+        `Qari: ${currentReciter().name}`,
+        ...(noTr ? [] : ['Tarjuma: Fateh Muhammad Jalandhry', 'Urdu awaz: Shamshad Ali Khan']),
+        '',
+        'Sunein, samjhein aur share karein.',
+        '',
+        `#SunKSamajh #Quran #Tilawat #${name.replace(/[^A-Za-z]/g, '')}${noTr ? '' : ' #UrduTranslation'}`
+      ].join('\n');
+    }
+
+    async function copyCaption() {
+      const status = document.getElementById('status');
+      const text = buildCaption();
+      if (!text) { status.textContent = 'Pehle sahi Surah aur Ayah numbers daalein.'; return; }
+      const box = document.getElementById('captionBox');
+      box.value = text;
+      box.style.display = 'block';
+      try {
+        await navigator.clipboard.writeText(text);
+        status.textContent = 'Caption copy ho gaya.';
+      } catch {
+        box.select();
+        status.textContent = 'Caption neechay select hai, copy kar lein.';
+      }
+    }
+
+    const RECITERS = [
+      { folder: 'Yasser_Ad-Dussary_128kbps', name: 'Sheikh Yasser Al-Dosari' },
+      { folder: 'Alafasy_128kbps', name: 'Sheikh Mishary Rashid Alafasy' },
+      { folder: 'Abdurrahmaan_As-Sudais_192kbps', name: 'Sheikh Abdurrahman As-Sudais' },
+      { folder: 'Saood_ash-Shuraym_128kbps', name: 'Sheikh Saud Ash-Shuraim' },
+      { folder: 'Abdul_Basit_Murattal_64kbps', name: 'Qari Abdul Basit' },
+      { folder: 'Husary_64kbps', name: 'Sheikh Al-Husary' },
+      { folder: 'Minshawy_Murattal_128kbps', name: 'Sheikh Al-Minshawi' }
+    ];
+
+    function currentReciter() {
+      return RECITERS.find(r => r.folder === document.getElementById('reciter').value) || RECITERS[0];
+    }
+
+    function initReciters() {
+      document.getElementById('reciter').innerHTML = RECITERS
+        .map(r => `<option value="${r.folder}">${r.name}</option>`).join('');
+    }
+
+    function onReciterChange() {
+      stopPreview('');
+      ayahsData = [];
+      document.getElementById('results').innerHTML = '';
+      document.getElementById('captionBox').style.display = 'none';
+      document.getElementById('playBtn').disabled = true;
+      document.getElementById('renderBtn').disabled = true;
+      document.getElementById('status').textContent = 'Qari badal gaya. Ayat dobara Load karein.';
+      updateTotalDurationBanner();
+      savePrefs();
+      drawStage();
+    }
+
+    function downloadThumbnail() {
+      const status = document.getElementById('status');
+      if (!ayahsData.length) { status.textContent = 'Thumbnail ke liye pehle ayat Load karein.'; return; }
+      const first = ayahsData[0], last = ayahsData[ayahsData.length - 1];
+      const land = videoFormat === 'landscape';
+      const tw = land ? 1280 : 1080, th = land ? 720 : 1920;
+      const c = document.createElement('canvas'); c.width = tw; c.height = th;
+      const ctx = c.getContext('2d');
+      if (bgVideoEl && bgVideoEl.readyState >= 2) {
+        const k = Math.max(tw / bgVideoEl.videoWidth, th / bgVideoEl.videoHeight);
+        const vw = bgVideoEl.videoWidth * k, vh = bgVideoEl.videoHeight * k;
+        ctx.drawImage(bgVideoEl, (tw - vw) / 2, (th - vh) / 2, vw, vh);
+      } else {
+        const g = ctx.createLinearGradient(0, 0, 0, th);
+        g.addColorStop(0, '#062826'); g.addColorStop(1, '#050811');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, tw, th);
+      }
+      ctx.fillStyle = 'rgba(5, 8, 17, 0.6)'; ctx.fillRect(0, 0, tw, th);
+
+      const gold = document.getElementById('glowColor').value;
+      const mid = th / 2;
+      const line = (text, y, size, font, color, glow) => {
+        let px = size;
+        do { ctx.font = `700 ${px}px ${font}`; px -= 4; } while (ctx.measureText(text).width > tw - 100 && px > 24);
+        ctx.fillStyle = color; ctx.shadowColor = glow ? gold : 'rgba(0,0,0,0.8)'; ctx.shadowBlur = glow ? 30 : 10;
+        ctx.fillText(text, tw / 2, y);
+      };
+      ctx.textAlign = 'center';
+      ctx.direction = 'rtl';
+      line(first.surahAr, mid - 80, 150, '"Aref Ruqaa", "Amiri", serif', '#fde68a', true);
+      ctx.direction = 'ltr';
+      line(`Surah ${SURAH_NAMES[first.surah - 1]}`, mid + 70, 90, 'system-ui, sans-serif', '#ffffff');
+      const ayat = first.ayah === last.ayah ? `Ayah ${first.ayah}` : `Ayat ${first.ayah}-${last.ayah}`;
+      line(isWithoutTranslation() ? ayat : `${ayat} • Urdu Tarjuma`, mid + 165, 56, 'system-ui, sans-serif', '#fde68a');
+      const mark = (document.getElementById('watermarkText').value || '').trim();
+      if (mark) line(mark, th - 50, 40, 'system-ui, sans-serif', '#cbd5e1');
+
+      try {
+        c.toBlob(blob => {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `SunKSamajh_Thumbnail_${first.surah}_${first.ayah}-${last.ayah}.jpg`;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          status.textContent = 'Thumbnail download ho gaya.';
+        }, 'image/jpeg', 0.92);
+      } catch {
+        status.textContent = 'Thumbnail nahi ban saka.';
+      }
+    }
+
     function savePrefs() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
@@ -1111,7 +1324,11 @@
           refY: layout.refY,
           arabicY: layout.arabicY,
           urduY: layout.urduY,
-          fontScale: layout.fontScale
+          fontScale: layout.fontScale,
+          videoFormat,
+          reciter: document.getElementById('reciter').value,
+          showCredits: document.getElementById('showCredits').checked,
+          layouts: { ...savedLayouts, [videoFormat]: { ...layout } }
         }));
       } catch {}
     }
@@ -1142,15 +1359,22 @@
         if (p.withoutTranslation !== undefined) document.getElementById('withoutTranslation').checked = p.withoutTranslation;
         if (p.colorizeSurahPng !== undefined) document.getElementById('colorizeSurahPng').checked = p.colorizeSurahPng;
         if (p.refAutoPos !== undefined) document.getElementById('refAutoPos').checked = p.refAutoPos;
-        if (p.surahScale !== undefined) {
+        if (p.videoFormat !== 'landscape' && p.surahScale !== undefined) {
           document.getElementById('surahScale').value = p.surahScale;
           layout.surahScale = Number(p.surahScale) || 1;
         }
-        if (p.surahY !== undefined) { layout.surahY = Number(p.surahY); document.getElementById('surahY').value = layout.surahY; }
-        if (p.refY !== undefined) { layout.refY = Number(p.refY); document.getElementById('refY').value = layout.refY; }
-        if (p.arabicY !== undefined) { layout.arabicY = Number(p.arabicY); document.getElementById('arabicY').value = layout.arabicY; }
-        if (p.urduY !== undefined) { layout.urduY = Number(p.urduY); document.getElementById('urduY').value = layout.urduY; }
-        if (p.fontScale !== undefined) { layout.fontScale = Number(p.fontScale); document.getElementById('fontScale').value = layout.fontScale; }
+        if (RECITERS.some(r => r.folder === p.reciter)) document.getElementById('reciter').value = p.reciter;
+        if (p.showCredits !== undefined) document.getElementById('showCredits').checked = p.showCredits;
+        savedLayouts = p.layouts || {};
+        if (p.videoFormat === 'landscape') {
+          Object.assign(layout, LAYOUT_DEFAULTS.landscape, savedLayouts.landscape);
+          applyFormat('landscape');
+        }
+        if (p.videoFormat !== 'landscape' && p.surahY !== undefined) { layout.surahY = Number(p.surahY); document.getElementById('surahY').value = layout.surahY; }
+        if (p.videoFormat !== 'landscape' && p.refY !== undefined) { layout.refY = Number(p.refY); document.getElementById('refY').value = layout.refY; }
+        if (p.videoFormat !== 'landscape' && p.arabicY !== undefined) { layout.arabicY = Number(p.arabicY); document.getElementById('arabicY').value = layout.arabicY; }
+        if (p.videoFormat !== 'landscape' && p.urduY !== undefined) { layout.urduY = Number(p.urduY); document.getElementById('urduY').value = layout.urduY; }
+        if (p.videoFormat !== 'landscape' && p.fontScale !== undefined) { layout.fontScale = Number(p.fontScale); document.getElementById('fontScale').value = layout.fontScale; }
       } catch {}
       updateClipRotateLabel();
       syncAudioMix();
@@ -1217,15 +1441,10 @@
     }
 
     function resetLayout() {
-      layout.surahY = 225; layout.arabicY = 620; layout.urduY = 1060; layout.fontScale = 1; layout.surahScale = 1;
+      Object.assign(layout, LAYOUT_DEFAULTS[videoFormat]);
       document.getElementById('refAutoPos').checked = true;
       layout.refY = computeAutoRefY();
-      document.getElementById('surahY').value = 225;
-      document.getElementById('refY').value = layout.refY;
-      document.getElementById('arabicY').value = 620;
-      document.getElementById('urduY').value = 1060;
-      document.getElementById('fontScale').value = 1;
-      document.getElementById('surahScale').value = 1;
+      applyFormat(videoFormat);
       updateChipsAndLabels(); savePrefs(); drawStage();
     }
 
@@ -1283,7 +1502,7 @@
       await bgVideoEl.play().catch(() => {});
       renderClipStrip();
       updateTotalDurationBanner();
-      requestAnimationFrame(loopStageVideo);
+      loopStageVideo();
     }
 
     function probeVideoDuration(url) {
@@ -1471,7 +1690,8 @@
       };
     });
 
-    function loopStageVideo() { drawStage(); if (bgVideoEl && !bgVideoEl.paused) requestAnimationFrame(loopStageVideo); }
+    let stageLoopId = 0;
+    function loopStageVideo() { cancelAnimationFrame(stageLoopId); drawStage(); if (bgVideoEl && !bgVideoEl.paused) stageLoopId = requestAnimationFrame(loopStageVideo); }
 
     function wrapLines(ctx, text, maxWidth) {
       const words = (text || '').split(/\s+/).filter(Boolean);
@@ -1550,32 +1770,35 @@
       if (typeof customDrawer === 'function') customDrawer(ctx, elapsed, 0.78); else drawBackground(ctx, 0.78);
 
       ctx.save(); ctx.globalAlpha = fadeIn; ctx.textAlign = 'center';
+      const land = W > H, cx = 540;
+      if (land) { ctx.save(); ctx.translate(-60, -85); }
       ctx.shadowColor = hexToRgba(glowColor, 0.75); ctx.shadowBlur = 32 * pulse;
       ctx.fillStyle = '#fde68a'; ctx.font = '700 84px "Amiri", serif'; ctx.direction = 'rtl';
-      ctx.fillText('صَدَقَ اللَّهُ الْعَظِيمُ', W / 2, 370);
+      ctx.fillText('صَدَقَ اللَّهُ الْعَظِيمُ', cx, 370);
 
       ctx.shadowBlur = 0; ctx.strokeStyle = 'rgba(251,191,36,0.55)'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.moveTo(250, 445); ctx.lineTo(830, 445); ctx.stroke();
 
       ctx.fillStyle = '#ffffff'; ctx.font = '700 44px "Noto Nastaliq Urdu", serif';
-      ctx.fillText('میرے پیارے والد محترم کے لیے صدقہ جاریہ', W / 2, 570);
+      ctx.fillText('میرے پیارے والد محترم کے لیے صدقہ جاریہ', cx, 570);
       if (fatherName) {
         ctx.fillStyle = '#fef08a'; ctx.font = '700 46px "Noto Nastaliq Urdu", serif';
-        ctx.fillText(fatherName, W / 2, 665);
+        ctx.fillText(fatherName, cx, 665);
       }
       ctx.font = '400 38px "Noto Nastaliq Urdu", serif'; ctx.fillStyle = '#fde68a';
-      ctx.fillText('شیئر کریں اور آپ بھی ثواب میں شریک ہوں', W / 2, fatherName ? 765 : 685);
+      ctx.fillText('شیئر کریں اور آپ بھی ثواب میں شریک ہوں', cx, fatherName ? 765 : 685);
 
       ctx.direction = 'ltr'; ctx.fillStyle = '#e2e8f0'; ctx.font = '600 31px system-ui, sans-serif';
       const engLine = fatherName ? `In loving memory of ${fatherName}` : 'In loving memory of my beloved father';
-      ctx.fillText(engLine, W / 2, fatherName ? 885 : 815);
+      ctx.fillText(engLine, cx, fatherName ? 885 : 815);
       ctx.fillStyle = '#94a3b8'; ctx.font = '500 27px system-ui, sans-serif';
-      ctx.fillText('Share to spread the reward', W / 2, fatherName ? 932 : 862);
+      ctx.fillText('Share to spread the reward', cx, fatherName ? 932 : 862);
 
+      if (land) { ctx.restore(); ctx.save(); ctx.translate(840, -770); }
       ctx.fillStyle = '#fef08a'; ctx.font = '600 30px system-ui, sans-serif';
-      ctx.fillText('Daily Qurani Ayat & Islamic Informative Videos', W / 2, 1085);
+      ctx.fillText('Daily Qurani Ayat & Islamic Informative Videos', cx, 1085);
       ctx.fillStyle = '#cbd5e1'; ctx.font = '500 25px system-ui, sans-serif';
-      ctx.fillText('Like, Follow or Subscribe our channels:', W / 2, 1135);
+      ctx.fillText('Like, Follow or Subscribe our channels:', cx, 1135);
 
       const items = [
         { key: 'tiktok', label: 'TikTok', handle: document.getElementById('socialTiktok').value.trim() },
@@ -1601,10 +1824,11 @@
 
       ctx.textAlign = 'center'; ctx.shadowColor = hexToRgba(glowColor, 0.7); ctx.shadowBlur = 24 * pulse;
       ctx.fillStyle = '#fde68a'; ctx.font = '700 46px system-ui, sans-serif';
-      ctx.fillText('JazakAllah', W / 2, sy + 48);
+      ctx.fillText('JazakAllah', cx, sy + 48);
 
+      if (land) ctx.restore();
       ctx.shadowBlur = 0; ctx.fillStyle = 'rgba(226,232,240,0.68)'; ctx.font = '500 26px system-ui, sans-serif';
-      ctx.fillText('a project by :XaviSoft', W / 2, H - 95);
+      ctx.fillText('a project by :XaviSoft', W / 2, H - (W > H ? 32 : 95));
       ctx.restore();
     }
 
@@ -1643,38 +1867,59 @@
       ctx.fillStyle = 'rgba(226,232,240,0.88)'; ctx.font = '600 30px system-ui, sans-serif'; ctx.textAlign = 'center';
       ctx.fillText(item.ref, W / 2, refY);
 
+      if (document.getElementById('showCredits').checked) {
+        const credit = `Qari: ${item.reciterName || currentReciter().name}` + (noTr ? '' : ' • Tarjuma: Jalandhry • Awaz: Shamshad Ali Khan');
+        ctx.fillStyle = 'rgba(226,232,240,0.7)'; ctx.font = '500 24px system-ui, sans-serif';
+        ctx.fillText(credit, W / 2, H - (W > H ? 108 : 182));
+      }
+
       if (watermark) {
         ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.font = '500 28px system-ui, sans-serif';
-        ctx.fillText(watermark, W / 2, H - 140);
+        ctx.fillText(watermark, W / 2, H - (W > H ? 70 : 140));
       }
       ctx.fillStyle = 'rgba(226,232,240,0.45)'; ctx.font = '500 22px system-ui, sans-serif';
-      ctx.fillText('a project by :XaviSoft', W / 2, H - 95);
+      ctx.fillText('a project by :XaviSoft', W / 2, H - (W > H ? 32 : 95));
 
       ctx.save();
       const arScale = noTr ? scale * 1.18 : scale;
       ctx.globalAlpha = fadeIn * (glowEnabled ? (isAr || noTr ? 1 : 0.55) : 1);
-      ctx.font = `700 ${Math.round(64 * arScale)}px "Amiri", serif`; ctx.fillStyle = '#ffffff'; ctx.direction = 'rtl';
+      let y = noTr ? Math.max(layout.arabicY, W > H ? 500 : 740) : layout.arabicY;
+      const arBottom = noTr ? H - 200 : layout.urduY - 60;
+      // Lambi ayah ho to font chhota karein taake Urdu par na charhe
+      let arFit = arScale, arLines;
+      ctx.direction = 'rtl';
+      for (;;) {
+        ctx.font = `700 ${Math.round(64 * arFit)}px "Amiri", serif`;
+        arLines = wrapLines(ctx, item.arText, W - 160);
+        if (y + arLines.length * 115 * arFit + 36 + 44 * arFit <= arBottom || arFit <= 0.45) break;
+        arFit -= 0.05;
+      }
+      ctx.fillStyle = '#ffffff';
       if (glowEnabled && (isAr || noTr)) { ctx.shadowColor = glowColor; ctx.shadowBlur = 34 * pulse; }
-      const arLines = wrapLines(ctx, item.arText, W - 160);
-      let y = noTr ? Math.max(layout.arabicY, 740) : layout.arabicY;
       ctx.lineJoin = 'round';
       ctx.lineWidth = 7;
       ctx.strokeStyle = 'rgba(5, 8, 17, 0.65)';
       for (const line of arLines) {
         ctx.strokeText(line, W / 2, y);
         ctx.fillText(line, W / 2, y);
-        y += Math.round(115 * arScale);
+        y += Math.round(115 * arFit);
       }
-      drawMedallion(ctx, W / 2, y + 36, Math.round(44 * arScale), toArDigits(item.ayah), glowColor, glowEnabled && (isAr || noTr) ? 28 * pulse : 0);
+      drawMedallion(ctx, W / 2, y + 36, Math.round(44 * arFit), toArDigits(item.ayah), glowColor, glowEnabled && (isAr || noTr) ? 28 * pulse : 0);
       ctx.restore();
 
       if (!noTr) {
         ctx.save();
         ctx.globalAlpha = fadeIn * (glowEnabled ? (isUr ? 1 : 0.58) : 0.9);
-        ctx.font = `400 ${Math.round(44 * scale)}px "Noto Nastaliq Urdu", serif`;
+        ctx.direction = 'rtl';
+        let urFit = scale, urLines;
+        for (;;) {
+          ctx.font = `400 ${Math.round(44 * urFit)}px "Noto Nastaliq Urdu", serif`;
+          urLines = wrapLines(ctx, item.urText, W - 180);
+          if (layout.urduY + (urLines.length - 1) * 92 * urFit <= H - (W > H ? 155 : 225) || urFit <= 0.5) break;
+          urFit -= 0.05;
+        }
         ctx.fillStyle = glowEnabled && isUr ? '#fef08a' : '#f1f5f9'; ctx.direction = 'rtl';
         if (glowEnabled && isUr) { ctx.shadowColor = glowColor; ctx.shadowBlur = 26 * pulse; }
-        const urLines = wrapLines(ctx, item.urText, W - 180);
         let uy = layout.urduY;
         ctx.lineJoin = 'round';
         ctx.lineWidth = 8;
@@ -1682,7 +1927,7 @@
         for (const line of urLines) {
           ctx.strokeText(line, W / 2, uy);
           ctx.fillText(line, W / 2, uy);
-          uy += Math.round(92 * scale);
+          uy += Math.round(92 * urFit);
         }
         ctx.restore();
       }
@@ -1720,10 +1965,11 @@
       if (isNaN(surah) || isNaN(fromA) || isNaN(toA) || fromA > toA) { status.textContent = 'Sahi Surah aur Ayah numbers daalein.'; return; }
       status.textContent = 'Ayat aur audio duration load ho rahi hai...';
       const sPad = pad3(surah);
+      const reciter = currentReciter();
 
       for (let a = fromA; a <= toA; a++) {
         const key = `${sPad}${pad3(a)}.mp3`;
-        const arUrl = `https://everyayah.com/data/Yasser_Ad-Dussary_128kbps/${key}`;
+        const arUrl = `https://everyayah.com/data/${reciter.folder}/${key}`;
         const urUrl = `https://everyayah.com/data/translations/urdu_shamshad_ali_khan_46kbps/${key}`;
         let arText = '', urText = '', surahAr = `سورة ${surah}`, ref = `${surah}:${a}`;
         try {
@@ -1731,13 +1977,25 @@
           const json = await res.json();
           if (json.code === 200) {
             arText = json.data[0].text; urText = json.data[1].text;
+            // Ayah 1 ke text se Bismillah hatayein (audio mein nahi hoti)
+            if (a === 1 && surah !== 1 && surah !== 9) {
+              const words = arText.trim().split(/\s+/);
+              if (words.length > 4 && words[0].normalize('NFD').replace(/[^\u0621-\u064A]/g, '') === 'بسم') arText = words.slice(4).join(' ');
+            }
             surahAr = json.data[0].surah.name; ref = `${json.data[0].surah.englishName} (${surah}:${a})`;
           }
         } catch (e) { console.error(e); }
 
         const arDur = await probeAudioDuration(arUrl);
         const urDur = noTr ? 0 : await probeAudioDuration(urUrl);
-        ayahsData.push({ surah, ayah: a, surahAr, ref, arText, urText, arUrl, urUrl, arDur, urDur });
+        if (!arText || !arDur || (!noTr && (!urText || !urDur))) {
+          ayahsData = [];
+          document.getElementById('playBtn').disabled = true;
+          document.getElementById('renderBtn').disabled = true;
+          status.textContent = `${surah}:${a} load nahi hui. Ayah number aur internet check kar ke dobara Load karein.`;
+          return;
+        }
+        ayahsData.push({ reciterName: reciter.name, surah, ayah: a, surahAr, ref, arText, urText, arUrl, urUrl, arDur, urDur });
       }
 
       renderAyahCards();
@@ -1819,8 +2077,8 @@
           if (sessionId !== previewSessionId) return;
           if (bgClips.length > 1 && activeClipIdx !== -1) {
             const elapsedSec = (performance.now() - seqStart) / 1000;
-            const { idx: nextIdx } = resolveClipAtTime(elapsedSec, bgClips);
-            if (nextIdx !== activeClipIdx) await selectBgClip(nextIdx);
+            const { idx } = resolveClipAtTime(elapsedSec, bgClips);
+            if (idx !== activeClipIdx) await selectBgClip(idx);
           }
           if (sessionId !== previewSessionId) return;
           previewIndex = i; previewMode = 'ar'; drawStage(performance.now() / 1000);
@@ -2001,6 +2259,10 @@
       return (videoBits + audioBits) / 8;
     }
 
+    function orientPreset(p) {
+      return videoFormat === 'landscape' ? { ...p, width: p.height, height: p.width } : p;
+    }
+
     function renderExportPresetList() {
       const listEl = document.getElementById('exportPresetList');
       const metaEl = document.getElementById('exportModalMeta');
@@ -2008,7 +2270,7 @@
       metaEl.textContent = `Total Reel Duration: ${formatTime(durSec)} (${durSec.toFixed(1)}s) • Est. VBR size shown per quality`;
       listEl.innerHTML = '';
 
-      EXPORT_PRESETS.forEach(p => {
+      EXPORT_PRESETS.map(orientPreset).forEach(p => {
         const estBytes = estimatePresetBytes(p, durSec);
         const item = document.createElement('div');
         item.className = `preset-item ${p.id === selectedExportPresetId ? 'selected' : ''}`;
@@ -2022,7 +2284,7 @@
               <span>${p.title}</span>
               <span class="preset-tag ${p.badgeClass}">${p.badge}</span>
             </div>
-            <div class="preset-desc">${p.desc}</div>
+            <div class="preset-desc">${p.desc.replace(/\d+×\d+/, `${p.width}×${p.height}`)}</div>
           </div>
           <div class="preset-size">
             ~${formatFileSize(estBytes)}
@@ -2047,7 +2309,9 @@
     function confirmAndRenderReel() {
       const preset = EXPORT_PRESETS.find(p => p.id === selectedExportPresetId) || EXPORT_PRESETS[0];
       closeExportModal();
-      renderReel(preset);
+      const formatSelect = document.getElementById('videoFormat');
+      formatSelect.disabled = true;
+      renderReel(orientPreset(preset)).finally(() => { formatSelect.disabled = false; });
     }
 
     async function seekVideoToTime(videoEl, targetTime) {
@@ -2093,9 +2357,9 @@
       dl.style.display = 'inline-block';
       status.textContent = `${summaryText} • Actual Size: ${formatFileSize(blob.size)}`;
 
-      const surah = parseInt(document.getElementById('surah').value, 10);
-      const fromAyah = parseInt(document.getElementById('fromAyah').value, 10);
-      const toAyah = parseInt(document.getElementById('toAyah').value, 10);
+      const surah = ayahsData[0].surah;
+      const fromAyah = ayahsData[0].ayah;
+      const toAyah = ayahsData[ayahsData.length - 1].ayah;
       const surahName = surahMetaCache[surah]?.name || (ayahsData[0]?.ref || '').split(' (')[0] || '';
       recordGeneratedReel({
         id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
@@ -2104,13 +2368,20 @@
         fromAyah,
         toAyah,
         withoutTranslation: isWithoutTranslation(),
-        presetLabel: `${preset.badge} (${preset.fps}fps)`,
+        presetLabel: `${preset.badge} (${preset.fps}fps${preset.width > preset.height ? ', 16:9' : ''})`,
         durationText: formatTime(durationSec),
         sizeText: formatFileSize(blob.size),
         filename,
         createdAt: new Date().toLocaleString()
       });
       return true;
+    }
+
+    // Gap mein pichla segment hi screen par rahe
+    function segmentAt(segments, t) {
+      let current = segments[0];
+      for (const seg of segments) { if (seg.start > t) break; current = seg; }
+      return current;
     }
 
     async function renderReel(preset = EXPORT_PRESETS[0]) {
@@ -2403,7 +2674,7 @@
             masterCtx.filter = 'none';
             masterCtx.clearRect(0, 0, W, H);
 
-            const active = segments.find(s => elapsed >= s.start && elapsed <= s.start + s.duration + 0.35) || segments[segments.length - 1];
+            const active = segmentAt(segments, elapsed);
             const fadeIn = Math.min(1, Math.max(0, elapsed - active.start) / 0.45);
             renderScene(masterCtx, active.item, active.mode, elapsed, fadeIn, drawExportBg);
 
@@ -2439,7 +2710,7 @@
 
           const mp4Buffer = muxer.target.buffer;
           const blob = new Blob([mp4Buffer], { type: 'video/mp4' });
-          const filename = `SunKSamajh_Reel_${preset.width}x${preset.height}_${outFps}fps.mp4`;
+          const filename = `SunKSamajh_${ayahsData[0].surah}_${ayahsData[0].ayah}-${ayahsData[ayahsData.length - 1].ayah}_${preset.width}x${preset.height}_${outFps}fps.mp4`;
           presentExportBlob(
             blob,
             filename,
@@ -2543,7 +2814,7 @@
         masterCtx.filter = 'none';
         masterCtx.clearRect(0, 0, W, H);
 
-        const active = segments.find(s => elapsed >= s.start && elapsed <= s.start + s.duration + 0.35) || segments[segments.length - 1];
+        const active = segmentAt(segments, elapsed);
         const fadeIn = Math.min(1, Math.max(0, elapsed - active.start) / 0.45);
         renderScene(masterCtx, active.item, active.mode, elapsed, fadeIn, drawExportBg);
 
@@ -2567,7 +2838,7 @@
       const ext = isMp4Fallback ? 'mp4' : 'webm';
       const blob = new Blob(chunks, { type: mimeType });
       const note = fallbackReason ? ` (fallback: ${fallbackReason})` : '';
-      const filename = `SunKSamajh_Reel_${preset.width}x${preset.height}_${outFps}fps.${ext}`;
+      const filename = `SunKSamajh_${ayahsData[0].surah}_${ayahsData[0].ayah}-${ayahsData[ayahsData.length - 1].ayah}_${preset.width}x${preset.height}_${outFps}fps.${ext}`;
       presentExportBlob(
         blob,
         filename,
@@ -2613,6 +2884,8 @@
       window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
     }
 
+    initSurahList();
+    initReciters();
     initLogos();
     restorePrefs();
     loadReelHistory();
