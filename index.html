@@ -380,8 +380,8 @@
         </div>
         <div class="slider-row">
           <span>Tarjuma Volume</span>
-          <input type="range" id="urduVol" min="0" max="150" step="5" value="120" oninput="syncAudioMix()">
-          <span id="urduVolVal">120%</span>
+          <input type="range" id="urduVol" min="0" max="150" step="5" value="100" oninput="syncAudioMix()">
+          <span id="urduVolVal">100%</span>
         </div>
         <div class="slider-row">
           <span>BG Video Volume</span>
@@ -442,11 +442,12 @@
 
       <div class="controls-bar">
         <div class="controls-left">
+          <label><input type="checkbox" id="withBismillah" checked onchange="savePrefs(); updateTotalDurationBanner()"> Bismillah se Shuru</label>
           <label><input type="checkbox" id="withoutTranslation" onchange="onTranslationModeChange(); checkDuplicateRange();"> Without Translation (Sirf Tilawat)</label>
           <label><input type="checkbox" id="showCredits" checked onchange="savePrefs(); drawStage()"> Qari & Tarjuma ka Naam</label>
           <label><input type="checkbox" id="glowEnabled" checked onchange="drawStage()"> Audio-Synced Glow</label>
           <label><input type="checkbox" id="outroEnabled" checked onchange="updateTotalDurationBanner(); drawStage()"> Auto Sadqa-e-Jariya Outro</label>
-          <label><input type="checkbox" id="urduClarityEq" checked onchange="savePrefs()"> Urdu Clarity EQ</label>
+          <label><input type="checkbox" id="urduClarityEq" checked onchange="savePrefs()"> Tarjuma Audio Enhance</label>
           <label><input type="checkbox" id="colorizeSurahPng" checked onchange="drawStage()"> Colorize Surah PNG</label>
           <label><input type="checkbox" id="refAutoPos" checked onchange="syncLayoutFromSliders()"> Ref Auto (PNG ke neechay)</label>
           <label>Glow: <input type="color" id="glowColor" value="#fbbf24" onchange="drawStage()"></label>
@@ -877,6 +878,7 @@
 
     function stopPreview(statusMessage = 'Preview stopped.') {
       previewSessionId += 1;
+      previewItem = null;
       clearInterval(clipTimer);
 
       if (previewSleepTimer) {
@@ -1061,7 +1063,7 @@
         const urHtml = noTr ? '' : `<div class="urdu-text">${item.urText}</div>`;
         card.innerHTML = `<div class="ayah-head"><div class="ayah-title">${item.ref}</div><div class="ayah-dur">⏱ ${durLabel}</div></div><div class="arabic-text">${item.arText}</div>${urHtml}`;
         card.onclick = () => {
-          stageView = 'ayah'; previewIndex = idx;
+          stageView = 'ayah'; previewIndex = idx; previewItem = null;
           const first = assignedClips(item)[0];
           if (first !== undefined && first !== activeClipIdx) selectBgClip(first);
           drawStage();
@@ -1096,7 +1098,7 @@
         clipsEl.textContent = bgSummary;
         return;
       }
-      const ayahsSec = ayahsData.reduce((acc, it) => acc + computeAyahDuration(it), 0);
+      const ayahsSec = playItems().reduce((acc, it) => acc + computeAyahDuration(it), 0);
       const outroSec = document.getElementById('outroEnabled').checked ? OUTRO_DURATION : 0;
       const totalSec = ayahsSec + outroSec;
       totalEl.textContent = formatTime(totalSec);
@@ -1428,7 +1430,7 @@
         document.querySelector('.outro-box'),
         document.querySelector('.cloud-box'),
         ...document.querySelectorAll('.sliders-box'),
-        ...[...document.querySelectorAll('.controls-left > label')].filter(l => !l.querySelector('#withoutTranslation'))
+        ...[...document.querySelectorAll('.controls-left > label')].filter(l => !l.querySelector('#withoutTranslation, #urduClarityEq, #withBismillah'))
       ];
       advanced.forEach(el => el.classList.add('adv'));
       let mode = 'simple';
@@ -1574,6 +1576,8 @@
           urduY: layout.urduY,
           fontScale: layout.fontScale,
           videoFormat,
+          enhanceV1: true,
+          withBismillah: document.getElementById('withBismillah').checked,
           presetId: selectedExportPresetId,
           targetMin: document.getElementById('targetMin').value,
           reciter: document.getElementById('reciter').value,
@@ -1601,7 +1605,7 @@
         if (p.youtube) document.getElementById('socialYoutube').value = p.youtube;
         if (p.clipRotateSec) document.getElementById('clipRotateSec').value = p.clipRotateSec;
         if (p.quranVol !== undefined) document.getElementById('quranVol').value = p.quranVol;
-        if (p.urduVol !== undefined) document.getElementById('urduVol').value = p.urduVol;
+        if (p.urduVol !== undefined) document.getElementById('urduVol').value = (!p.enhanceV1 && String(p.urduVol) === '120') ? 100 : p.urduVol;
         if (p.bgVol !== undefined) document.getElementById('bgVol').value = p.bgVol;
         if (p.quranSpeed !== undefined) document.getElementById('quranSpeed').value = p.quranSpeed;
         if (p.urduSpeed !== undefined) document.getElementById('urduSpeed').value = p.urduSpeed;
@@ -1617,6 +1621,7 @@
         if (p.showCredits !== undefined) document.getElementById('showCredits').checked = p.showCredits;
         if (p.targetMin !== undefined) document.getElementById('targetMin').value = p.targetMin;
         if (EXPORT_PRESETS.some(x => x.id === p.presetId)) selectedExportPresetId = p.presetId;
+        if (p.withBismillah !== undefined) document.getElementById('withBismillah').checked = p.withBismillah;
         savedLayouts = p.layouts || {};
         if (p.videoFormat === 'landscape') {
           Object.assign(layout, LAYOUT_DEFAULTS.landscape, savedLayouts.landscape);
@@ -1821,6 +1826,7 @@
 
     // Is ayat ke liye chuni hui videos (chunne ki tarteeb mein) ke index
     function assignedClips(item) {
+      if (item.bismillah) item = ayahsData[0];
       return (ayahClips[`${item.surah}:${item.ayah}`] || [])
         .map(id => bgClips.findIndex(c => c.id === id))
         .filter(i => i >= 0);
@@ -2242,7 +2248,7 @@
         ctx.fillText(line, W / 2, y);
         y += Math.round(115 * arFit);
       }
-      drawMedallion(ctx, W / 2, y + 36, Math.round(44 * arFit), toArDigits(item.ayah), glowColor, glowEnabled && (isAr || noTr) ? 28 * pulse : 0);
+      if (!item.bismillah) drawMedallion(ctx, W / 2, y + 36, Math.round(44 * arFit), toArDigits(item.ayah), glowColor, glowEnabled && (isAr || noTr) ? 28 * pulse : 0);
       ctx.restore();
 
       if (!noTr) {
@@ -2272,7 +2278,7 @@
     }
 
     function drawStage(elapsed = 0) {
-      const sample = ayahsData[previewIndex] || {
+      const sample = previewItem || ayahsData[previewIndex] || {
         ayah: 5, surahAr: 'سُورَةُ الشَّرْحِ', ref: 'Ash-Sharh (94:5)',
         arText: 'فَإِنَّ مَعَ الْعُسْرِ يُسْرًا', urText: 'پس بے شک دشواری کے ساتھ آسانی ہے'
       };
@@ -2291,6 +2297,33 @@
       });
     }
 
+    let bismItem = null;
+    let previewItem = null;
+
+    // Reel mein chalne wali list: pehle Bismillah, phir chuni hui ayaat
+    function playItems() {
+      const on = document.getElementById('withBismillah').checked;
+      return on && bismItem && ayahsData.length ? [bismItem, ...ayahsData] : ayahsData;
+    }
+
+    // At-Tawbah mein Bismillah nahi; Fatiha 1 khud Bismillah hai
+    async function buildBismillah(surah, fromA, reciter, noTr) {
+      if (surah === 9 || (surah === 1 && fromA === 1)) return null;
+      const arUrl = `https://everyayah.com/data/${reciter.folder}/001001.mp3`;
+      const urUrl = 'https://everyayah.com/data/translations/urdu_shamshad_ali_khan_46kbps/001001.mp3';
+      const arDur = await probeAudioDuration(arUrl);
+      const urDur = noTr ? 0 : await probeAudioDuration(urUrl);
+      if (!arDur || (!noTr && !urDur)) return null;
+      const first = ayahsData[0];
+      return {
+        bismillah: true, reciterName: reciter.name, surah, ayah: 0, surahAr: first.surahAr,
+        ref: first.ref.replace(/ \(.*\)$/, ''),
+        arText: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
+        urText: 'شروع الله کا نام لے کر جو بڑا مہربان نہایت رحم والا ہے',
+        arUrl, urUrl, arDur, urDur
+      };
+    }
+
     async function fetchData() {
       stopPreview('');
       const surah = parseInt(document.getElementById('surah').value);
@@ -2299,7 +2332,7 @@
       const status = document.getElementById('status');
       const noTr = isWithoutTranslation();
 
-      ayahsData = []; document.getElementById('results').innerHTML = '';
+      ayahsData = []; bismItem = null; previewItem = null; document.getElementById('results').innerHTML = '';
       if (isNaN(surah) || isNaN(fromA) || isNaN(toA) || fromA > toA) { status.textContent = 'Sahi Surah aur Ayah numbers daalein.'; return; }
       status.textContent = 'Ayat aur audio duration load ho rahi hai...';
       const sPad = pad3(surah);
@@ -2336,6 +2369,7 @@
         ayahsData.push({ reciterName: reciter.name, surah, ayah: a, surahAr, ref, arText, urText, arUrl, urUrl, arDur, urDur });
       }
 
+      bismItem = await buildBismillah(surah, fromA, reciter, noTr);
       renderAyahCards();
       updateTotalDurationBanner();
       checkDuplicateRange();
@@ -2408,16 +2442,17 @@
 
       const status = document.getElementById('status');
       const noTr = isWithoutTranslation();
+      const list = playItems();
       stageView = 'ayah';
       const seqStart = performance.now();
 
       try {
-        for (let i = 0; i < ayahsData.length; i++) {
+        for (let i = 0; i < list.length; i++) {
           if (sessionId !== previewSessionId) return;
           clearInterval(clipTimer);
-          const chosen = assignedClips(ayahsData[i]);
+          const chosen = assignedClips(list[i]);
           if (chosen.length) {
-            const slotMs = computeAyahDuration(ayahsData[i]) * 1000 / chosen.length;
+            const slotMs = computeAyahDuration(list[i]) * 1000 / chosen.length;
             const startedAt = performance.now();
             if (chosen[0] !== activeClipIdx) await selectBgClip(chosen[0]);
             clipTimer = setInterval(() => {
@@ -2431,17 +2466,19 @@
             if (idx !== activeClipIdx) await selectBgClip(idx);
           }
           if (sessionId !== previewSessionId) return;
-          previewIndex = i; previewMode = 'ar'; drawStage(performance.now() / 1000);
-          status.textContent = `Preview: ${ayahsData[i].ref} (Arabic ${audioSpeed.quran.toFixed(2)}x)`;
-          await playUrl(ayahsData[i].arUrl, 'ar', sessionId);
+          previewItem = list[i]; previewIndex = Math.max(0, ayahsData.indexOf(list[i])); previewMode = 'ar'; drawStage(performance.now() / 1000);
+          status.textContent = `Preview: ${list[i].ref} (Arabic ${audioSpeed.quran.toFixed(2)}x)`;
+          await playUrl(list[i].arUrl, 'ar', sessionId);
           if (sessionId !== previewSessionId) return;
 
           if (!noTr) {
             await sleep(GAP_AR_UR * 1000, sessionId);
             if (sessionId !== previewSessionId) return;
             previewMode = 'ur'; drawStage(performance.now() / 1000);
-            status.textContent = `Preview: ${ayahsData[i].ref} (Urdu ${audioSpeed.urdu.toFixed(2)}x)`;
-            await playUrl(ayahsData[i].urUrl, 'ur', sessionId);
+            status.textContent = `Preview: ${list[i].ref} (Urdu ${audioSpeed.urdu.toFixed(2)}x)`;
+            const urSource = await previewTarjumaUrl(list[i]);
+            if (sessionId !== previewSessionId) return;
+            await playUrl(urSource, 'ur', sessionId);
             if (sessionId !== previewSessionId) return;
           }
           await sleep(GAP_NEXT_AYAH * 1000, sessionId);
@@ -2449,6 +2486,7 @@
 
         if (sessionId !== previewSessionId) return;
         clearInterval(clipTimer);
+        previewItem = null;
         if (document.getElementById('outroEnabled').checked) {
           stageView = 'outro';
           status.textContent = 'Preview: Sadaq Allah-ul-Azeem & Sadqa-e-Jariya Outro';
@@ -2466,6 +2504,77 @@
         if (sessionId === previewSessionId) {
           setPreviewButtonState(false);
         }
+      }
+    }
+
+    // Sirf bolne wale hisson ki oonchai (khamoshi shamil nahi)
+    function speechRms(buffer) {
+      const d = buffer.getChannelData(0);
+      let sum = 0, n = 0;
+      for (let i = 0; i < d.length; i++) if (Math.abs(d[i]) > 0.01) { sum += d[i] * d[i]; n++; }
+      return n ? Math.sqrt(sum / n) : 0;
+    }
+
+    // Tarjuma: rumble saaf, awaz mein thori garmi aur wazahat, aur tilawat ke barabar volume
+    async function enhanceTarjuma(buffer, targetRms) {
+      const ctx = new OfflineAudioContext(buffer.numberOfChannels, buffer.length, buffer.sampleRate);
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      let node = src;
+      for (const [type, freq, gain, q] of [
+        ['highpass', 80, 0, 0.7], ['lowshelf', 220, 2, 0.7], ['peaking', 450, -2, 1],
+        ['peaking', 3000, 3, 0.9], ['highshelf', 7000, 2, 0.7]
+      ]) {
+        const f = ctx.createBiquadFilter();
+        f.type = type; f.frequency.value = freq; f.gain.value = gain; f.Q.value = q;
+        node.connect(f); node = f;
+      }
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -20; comp.ratio.value = 2.5; comp.attack.value = 0.005; comp.release.value = 0.2;
+      node.connect(comp); comp.connect(ctx.destination);
+      src.start();
+      const out = await ctx.startRendering();
+
+      const rms = speechRms(out);
+      const gain = rms && targetRms ? Math.min(8, targetRms / rms) : 1;
+      for (let ch = 0; ch < out.numberOfChannels; ch++) {
+        const d = out.getChannelData(ch);
+        for (let i = 0; i < d.length; i++) {
+          const v = d[i] * gain, a = Math.abs(v);
+          // 0.8 se oopar narmi se dabayein taake awaz na phate
+          d[i] = a <= 0.8 ? v : Math.sign(v) * (0.8 + 0.18 * Math.tanh((a - 0.8) / 0.18));
+        }
+      }
+      return out;
+    }
+
+    function wavBlob(buffer) {
+      const data = buffer.getChannelData(0);
+      const view = new DataView(new ArrayBuffer(44 + data.length * 2));
+      const text = (o, t) => { for (let i = 0; i < t.length; i++) view.setUint8(o + i, t.charCodeAt(i)); };
+      text(0, 'RIFF'); view.setUint32(4, 36 + data.length * 2, true); text(8, 'WAVEfmt ');
+      view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+      view.setUint32(24, buffer.sampleRate, true); view.setUint32(28, buffer.sampleRate * 2, true);
+      view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+      text(36, 'data'); view.setUint32(40, data.length * 2, true);
+      for (let i = 0; i < data.length; i++) view.setInt16(44 + i * 2, Math.max(-1, Math.min(1, data[i])) * 32767, true);
+      return new Blob([view], { type: 'audio/wav' });
+    }
+
+    // Preview mein bhi wahi enhanced awaz sunai de jo export mein hogi
+    async function previewTarjumaUrl(item) {
+      if (!document.getElementById('urduClarityEq').checked) return item.urUrl;
+      if (item.urEnhancedUrl) return item.urEnhancedUrl;
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      try {
+        const ar = await loadAudioBuffer(ctx, item.arUrl);
+        const ur = await loadAudioBuffer(ctx, item.urUrl);
+        item.urEnhancedUrl = URL.createObjectURL(wavBlob(await enhanceTarjuma(ur, speechRms(ar))));
+        return item.urEnhancedUrl;
+      } catch {
+        return item.urUrl;
+      } finally {
+        ctx.close().catch(() => {});
       }
     }
 
@@ -2587,7 +2696,7 @@
 
     function getEstimatedReelSeconds() {
       if (!ayahsData.length) return 0;
-      const ayahsSec = ayahsData.reduce((acc, it) => acc + computeAyahDuration(it), 0);
+      const ayahsSec = playItems().reduce((acc, it) => acc + computeAyahDuration(it), 0);
       const outroSec = document.getElementById('outroEnabled').checked ? OUTRO_DURATION : 0;
       return ayahsSec + outroSec;
     }
@@ -2742,7 +2851,7 @@
       const renderBtn = document.getElementById('renderBtn');
       const noTr = isWithoutTranslation();
       const outroEnabled = document.getElementById('outroEnabled').checked;
-      const urduClarityEq = document.getElementById('urduClarityEq').checked;
+      const enhanceUr = document.getElementById('urduClarityEq').checked;
       const useVideos = bgClips.length > 0 && (activeClipIdx !== -1 || ayahsData.some(it => assignedClips(it).length));
       const activeClipConfigs = useVideos ? bgClips.map(c => ({ ...c })) : [];
       renderBtn.disabled = true;
@@ -2764,7 +2873,7 @@
 
       const segments = []; let cursor = 0;
       try {
-        for (const item of ayahsData) {
+        for (const item of playItems()) {
           status.textContent = `Audio load & speed stretch: ${item.ref}...`;
           const rawAr = await loadAudioBuffer(decodeCtx, item.arUrl);
           const arBuf = stretchBufferPreservePitch(rawAr, audioSpeed.quran);
@@ -2772,7 +2881,8 @@
           cursor += arBuf.duration + (noTr ? GAP_NEXT_AYAH : GAP_AR_UR);
 
           if (!noTr) {
-            const rawUr = await loadAudioBuffer(decodeCtx, item.urUrl);
+            let rawUr = await loadAudioBuffer(decodeCtx, item.urUrl);
+            if (enhanceUr) rawUr = await enhanceTarjuma(rawUr, speechRms(rawAr));
             const urBuf = stretchBufferPreservePitch(rawUr, audioSpeed.urdu);
             segments.push({ item, mode: 'ur', start: cursor, duration: urBuf.duration, buffer: urBuf });
             cursor += urBuf.duration + GAP_NEXT_AYAH;
@@ -2790,7 +2900,7 @@
       }
 
       // Har ayat ka waqt aur us ki chuni hui videos (outro par aakhri ayat wali)
-      const spans = ayahsData.map(item => ({
+      const spans = playItems().map(item => ({
         start: segments.find(s => s.item === item).start,
         ids: assignedClips(item)
       }));
@@ -2904,28 +3014,7 @@
             const gain = offlineCtx.createGain();
             gain.gain.value = seg.mode === 'ur' ? audioMix.urdu : audioMix.quran;
 
-            if (seg.mode === 'ur' && urduClarityEq) {
-              const hp = offlineCtx.createBiquadFilter();
-              hp.type = 'highpass';
-              hp.frequency.value = 110;
-
-              const eq = offlineCtx.createBiquadFilter();
-              eq.type = 'peaking';
-              eq.frequency.value = 2800;
-              eq.Q.value = 1.0;
-              eq.gain.value = 4.5;
-
-              const comp = offlineCtx.createDynamicsCompressor();
-              comp.threshold.value = -18;
-              comp.ratio.value = 3;
-
-              src.connect(hp);
-              hp.connect(eq);
-              eq.connect(comp);
-              comp.connect(gain);
-            } else {
-              src.connect(gain);
-            }
+            src.connect(gain);
             gain.connect(offlineCtx.destination);
             src.start(seg.start);
           }
@@ -3152,28 +3241,7 @@
         const gain = fallbackAudioCtx.createGain();
         gain.gain.value = seg.mode === 'ur' ? audioMix.urdu : audioMix.quran;
 
-        if (seg.mode === 'ur' && urduClarityEq) {
-          const hp = fallbackAudioCtx.createBiquadFilter();
-          hp.type = 'highpass';
-          hp.frequency.value = 110;
-
-          const eq = fallbackAudioCtx.createBiquadFilter();
-          eq.type = 'peaking';
-          eq.frequency.value = 2800;
-          eq.Q.value = 1.0;
-          eq.gain.value = 4.5;
-
-          const comp = fallbackAudioCtx.createDynamicsCompressor();
-          comp.threshold.value = -18;
-          comp.ratio.value = 3;
-
-          src.connect(hp);
-          hp.connect(eq);
-          eq.connect(comp);
-          comp.connect(gain);
-        } else {
-          src.connect(gain);
-        }
+        src.connect(gain);
 
         gain.connect(dest);
         src.start(fallbackAudioCtx.currentTime + seg.start);
