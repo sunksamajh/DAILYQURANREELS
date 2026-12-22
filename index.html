@@ -135,7 +135,7 @@
     .clip-strip { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
     .clip-pills-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .clip-pill {
-      padding: 6px 10px; border-radius: 999px; font-size: 12px;
+      width: auto; padding: 6px 10px; border-radius: 999px; font-size: 12px;
       background: #0f172a; border: 1px solid #475569; color: #e2e8f0; cursor: pointer;
       display: inline-flex; align-items: center; gap: 6px;
     }
@@ -477,6 +477,8 @@
 
       <div class="status" id="status"></div>
 
+      <div class="results" id="results"></div>
+
       <div class="history-box">
         <div class="history-head">
           <div class="history-title" id="historyTitle">Generated Reels Record (0)</div>
@@ -510,7 +512,6 @@
         <div id="historyList"></div>
       </div>
 
-      <div class="results" id="results"></div>
       <div class="footer-note">#SunKSamajh — a project by :XaviSoft</div>
     </div>
 
@@ -869,6 +870,7 @@
 
     function stopPreview(statusMessage = 'Preview stopped.') {
       previewSessionId += 1;
+      clearInterval(clipTimer);
 
       if (previewSleepTimer) {
         clearTimeout(previewSleepTimer);
@@ -1048,7 +1050,13 @@
         card.className = 'ayah-card'; card.style.cursor = 'pointer';
         const urHtml = noTr ? '' : `<div class="urdu-text">${item.urText}</div>`;
         card.innerHTML = `<div class="ayah-head"><div class="ayah-title">${item.ref}</div><div class="ayah-dur">⏱ ${durLabel}</div></div><div class="arabic-text">${item.arText}</div>${urHtml}`;
-        card.onclick = () => { stageView = 'ayah'; previewIndex = idx; drawStage(); };
+        card.onclick = () => {
+          stageView = 'ayah'; previewIndex = idx;
+          const first = assignedClips(item)[0];
+          if (first !== undefined && first !== activeClipIdx) selectBgClip(first);
+          drawStage();
+        };
+        card.appendChild(clipChooser(item));
         results.appendChild(card);
       });
     }
@@ -1797,7 +1805,55 @@
       drawStage();
     }
 
+    const AYAH_CLIPS_KEY = 'sunksamajh_ayah_clips_v1';
+    let ayahClips = {};
+    try { ayahClips = JSON.parse(localStorage.getItem(AYAH_CLIPS_KEY)) || {}; } catch {}
+
+    // Is ayat ke liye chuni hui videos (chunne ki tarteeb mein) ke index
+    function assignedClips(item) {
+      return (ayahClips[`${item.surah}:${item.ayah}`] || [])
+        .map(id => bgClips.findIndex(c => c.id === id))
+        .filter(i => i >= 0);
+    }
+
+    function setAyahClips(item, ids) {
+      const key = `${item.surah}:${item.ayah}`;
+      if (ids.length) ayahClips[key] = ids; else delete ayahClips[key];
+      try { localStorage.setItem(AYAH_CLIPS_KEY, JSON.stringify(ayahClips)); } catch {}
+      renderAyahCards();
+    }
+
+    function clipChooser(item) {
+      const box = document.createElement('div');
+      box.className = 'clip-pills-row';
+      box.style.marginTop = '10px';
+      box.onclick = e => e.stopPropagation();
+      if (!bgClips.length) return box;
+      const chosen = assignedClips(item).map(i => bgClips[i].id);
+      const label = document.createElement('span');
+      label.style.cssText = 'font-size:11px;color:#94a3b8;';
+      label.textContent = chosen.length ? 'Is ayat ki videos:' : 'Is ayat ki videos (abhi Auto):';
+      box.appendChild(label);
+      bgClips.forEach((c, i) => {
+        const pos = chosen.indexOf(c.id);
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `clip-pill ${pos >= 0 ? 'active' : ''}`;
+        b.textContent = `${pos >= 0 ? `✓${pos + 1} ` : ''}Video ${i + 1}`;
+        b.title = c.name;
+        b.onclick = () => {
+          const next = pos >= 0 ? chosen.filter(id => id !== c.id) : [...chosen, c.id];
+          setAyahClips(item, next);
+          stageView = 'ayah'; previewIndex = ayahsData.indexOf(item);
+          if (pos < 0) selectBgClip(i); else drawStage();
+        };
+        box.appendChild(b);
+      });
+      return box;
+    }
+
     function renderClipStrip() {
+      if (ayahsData.length) renderAyahCards();
       const strip = document.getElementById('clipStrip');
       strip.innerHTML = '';
       if (!bgClips.length) return;
@@ -2302,6 +2358,7 @@
       return { idx: 0, nextIdx: 0, posInSlot: 0, slotDur: fallback };
     }
 
+    let clipTimer = null;
     async function playSequence() {
       if (!ayahsData.length) return;
       stopPreview('');
@@ -2316,7 +2373,18 @@
       try {
         for (let i = 0; i < ayahsData.length; i++) {
           if (sessionId !== previewSessionId) return;
-          if (bgClips.length > 1 && activeClipIdx !== -1) {
+          clearInterval(clipTimer);
+          const chosen = assignedClips(ayahsData[i]);
+          if (chosen.length) {
+            const slotMs = computeAyahDuration(ayahsData[i]) * 1000 / chosen.length;
+            const startedAt = performance.now();
+            if (chosen[0] !== activeClipIdx) await selectBgClip(chosen[0]);
+            clipTimer = setInterval(() => {
+              if (sessionId !== previewSessionId) { clearInterval(clipTimer); return; }
+              const k = Math.min(chosen.length - 1, Math.floor((performance.now() - startedAt) / slotMs));
+              if (chosen[k] !== activeClipIdx) selectBgClip(chosen[k]);
+            }, 200);
+          } else if (bgClips.length > 1 && activeClipIdx !== -1) {
             const elapsedSec = (performance.now() - seqStart) / 1000;
             const { idx } = resolveClipAtTime(elapsedSec, bgClips);
             if (idx !== activeClipIdx) await selectBgClip(idx);
@@ -2339,6 +2407,7 @@
         }
 
         if (sessionId !== previewSessionId) return;
+        clearInterval(clipTimer);
         if (document.getElementById('outroEnabled').checked) {
           stageView = 'outro';
           status.textContent = 'Preview: Sadaq Allah-ul-Azeem & Sadqa-e-Jariya Outro';
@@ -2633,7 +2702,8 @@
       const noTr = isWithoutTranslation();
       const outroEnabled = document.getElementById('outroEnabled').checked;
       const urduClarityEq = document.getElementById('urduClarityEq').checked;
-      const activeClipConfigs = activeClipIdx === -1 ? [] : bgClips.map(c => ({ ...c }));
+      const useVideos = bgClips.length > 0 && (activeClipIdx !== -1 || ayahsData.some(it => assignedClips(it).length));
+      const activeClipConfigs = useVideos ? bgClips.map(c => ({ ...c })) : [];
       renderBtn.disabled = true;
 
       const outW = preset.width || W;
@@ -2678,8 +2748,30 @@
         cursor += OUTRO_DURATION;
       }
 
+      // Har ayat ka waqt aur us ki chuni hui videos (outro par aakhri ayat wali)
+      const spans = ayahsData.map(item => ({
+        start: segments.find(s => s.item === item).start,
+        ids: assignedClips(item)
+      }));
+      spans.forEach((sp, i) => { sp.end = i + 1 < spans.length ? spans[i + 1].start : cursor; });
+
+      function clipAt(t) {
+        const n = spans.findIndex(sp => t < sp.end);
+        const sp = spans[n < 0 ? spans.length - 1 : n];
+        if (!sp.ids.length) return resolveClipAtTime(t, activeClipConfigs);
+        const slotDur = (sp.end - sp.start) / sp.ids.length;
+        const k = Math.max(0, Math.min(sp.ids.length - 1, Math.floor((t - sp.start) / slotDur)));
+        const idx = sp.ids[k];
+        let nextIdx = sp.ids[k + 1];
+        if (nextIdx === undefined) {
+          const after = n >= 0 ? spans[n + 1] : null;
+          nextIdx = after ? (after.ids[0] ?? resolveClipAtTime(after.start, activeClipConfigs).idx) : idx;
+        }
+        return { idx, nextIdx, posInSlot: Math.max(0, t - sp.start - k * slotDur), slotDur };
+      }
+
       const exportVideos = [];
-      for (const clip of (activeClipIdx === -1 ? [] : bgClips)) {
+      for (const clip of activeClipConfigs) {
         const v = document.createElement('video');
         v.src = clip.url;
         v.loop = true;
@@ -2704,14 +2796,14 @@
         ctx.clearRect(0, 0, W, H);
 
         if (exportVideos.length > 0) {
-          const { idx, nextIdx, posInSlot, slotDur } = resolveClipAtTime(elapsed, activeClipConfigs);
+          const { idx, nextIdx, posInSlot, slotDur } = clipAt(elapsed);
           const blendWindow = Math.min(0.45, slotDur * 0.25);
 
           const curVid = exportVideos[idx];
           if (curVid && curVid.readyState >= 2) drawVideoCover(ctx, curVid);
           else drawGradientBg(ctx);
 
-          if (exportVideos.length > 1 && posInSlot > slotDur - blendWindow) {
+          if (exportVideos.length > 1 && nextIdx !== idx && posInSlot > slotDur - blendWindow) {
             const nxtVid = exportVideos[nextIdx];
             if (nxtVid && nxtVid.readyState >= 2) {
               const alpha = Math.min(1, (posInSlot - (slotDur - blendWindow)) / blendWindow);
@@ -2797,7 +2889,7 @@
             src.start(seg.start);
           }
 
-          if (audioMix.bg > 0.001 && activeClipIdx !== -1 && bgClips.length > 0) {
+          if (audioMix.bg > 0.001 && useVideos) {
             for (const clip of bgClips) {
               try {
                 const bgRaw = await loadAudioBuffer(decodeCtx, clip.url);
@@ -2806,9 +2898,9 @@
             }
             let bgCursor = 0;
             while (bgCursor < cursor) {
-              const { idx, slotDur } = resolveClipAtTime(bgCursor + 0.01, activeClipConfigs);
+              const { idx, slotDur, posInSlot } = clipAt(bgCursor + 0.01);
               const clip = bgClips[idx];
-              const playLen = Math.min(slotDur, cursor - bgCursor);
+              const playLen = Math.min(slotDur - posInSlot + 0.01, cursor - bgCursor);
               if (clip && clip._audioBuf && playLen > 0.05) {
                 const bSrc = offlineCtx.createBufferSource();
                 bSrc.buffer = clip._audioBuf;
@@ -2819,7 +2911,7 @@
                 bGain.connect(offlineCtx.destination);
                 bSrc.start(bgCursor, 0, playLen);
               }
-              bgCursor += Math.max(0.25, slotDur);
+              bgCursor += Math.max(0.25, slotDur - posInSlot + 0.01);
             }
           }
 
@@ -2902,10 +2994,10 @@
             const elapsed = f / outFps;
 
             if (exportVideos.length > 0) {
-              const { idx, nextIdx, posInSlot, slotDur } = resolveClipAtTime(elapsed, activeClipConfigs);
+              const { idx, nextIdx, posInSlot, slotDur } = clipAt(elapsed);
               await seekVideoToTime(exportVideos[idx], posInSlot);
               const blendWindow = Math.min(0.45, slotDur * 0.25);
-              if (exportVideos.length > 1 && posInSlot > slotDur - blendWindow) {
+              if (exportVideos.length > 1 && nextIdx !== idx && posInSlot > slotDur - blendWindow) {
                 await seekVideoToTime(exportVideos[nextIdx], posInSlot - (slotDur - blendWindow));
               }
             }
@@ -2934,7 +3026,7 @@
             if (f % Math.max(1, Math.round(outFps / 3)) === 0) {
               stageCtx.clearRect(0, 0, W, H);
               stageCtx.drawImage(masterCanvas, 0, 0);
-              const clipNum = exportVideos.length ? ` | Clip ${resolveClipAtTime(elapsed, activeClipConfigs).idx + 1}/${exportVideos.length}` : '';
+              const clipNum = exportVideos.length ? ` | Clip ${clipAt(elapsed).idx + 1}/${exportVideos.length}` : '';
               status.textContent = `MP4 Encoding (${preset.badge} ${outFps}fps)... ${Math.min(100, Math.round((f / totalFrames) * 100))}%${clipNum}`;
               await new Promise(r => setTimeout(r, 0));
             }
@@ -3066,7 +3158,7 @@
 
         stageCtx.clearRect(0, 0, W, H);
         stageCtx.drawImage(masterCanvas, 0, 0);
-        const clipNum = exportVideos.length ? ` | Clip ${resolveClipAtTime(elapsed, activeClipConfigs).idx + 1}/${exportVideos.length}` : '';
+        const clipNum = exportVideos.length ? ` | Clip ${clipAt(elapsed).idx + 1}/${exportVideos.length}` : '';
         status.textContent = `Exporting (${preset.badge} ${outFps}fps)... ${Math.min(100, Math.round((elapsed / cursor) * 100))}%${clipNum}`;
         requestAnimationFrame(frame);
       }
