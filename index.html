@@ -115,6 +115,7 @@
     input[type="color"] { width: 32px; height: 24px; border: none; background: transparent; cursor: pointer; padding: 0; }
     select { width: 100%; padding: 8px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 13px; }
     .stage-frame.landscape { width: 100%; max-width: 480px; height: auto; aspect-ratio: 16 / 9; }
+    body.simple .adv { display: none !important; }
     .outro-box {
       background: #0f172a;
       border: 1px solid #334155;
@@ -312,13 +313,18 @@
         <div><label>Video Format</label><select id="videoFormat" onchange="setFormat(this.value)"><option value="portrait">Portrait 9:16 (TikTok / Reels / Shorts)</option><option value="landscape">Landscape 16:9 (YouTube)</option></select></div>
       </div>
 
+      <button type="button" class="btn-muted btn-mini" id="advBtn" style="margin-bottom:12px;" onclick="toggleAdvanced()">⚙ Advanced Settings</button>
       <div style="margin-bottom:12px;"><label>Qari</label><select id="reciter" onchange="onReciterChange()"></select></div>
 
       <div class="grid-3">
         <div><label id="surahLabel">Surah (1-114)</label><input type="number" id="surah" value="94" min="1" max="114" onchange="syncSurahMeta(); checkDuplicateRange();" oninput="syncSurahMeta(); checkDuplicateRange();"></div>
-        <div><label>From Ayah</label><input type="number" id="fromAyah" value="5" min="1" onchange="checkDuplicateRange()" oninput="checkDuplicateRange()"></div>
-        <div><label id="toAyahLabel">To Ayah</label><input type="number" id="toAyah" value="6" min="1" onchange="checkDuplicateRange()" oninput="checkDuplicateRange()"></div>
+        <div><label>From Ayah</label><input type="number" id="fromAyah" value="5" min="1" onchange="checkDuplicateRange(); applyDuration()" oninput="checkDuplicateRange()"></div>
+        <div><label id="toAyahLabel">To Ayah</label><input type="number" id="toAyah" value="6" min="1" onchange="document.getElementById('targetMin').value = '0'; checkDuplicateRange(); savePrefs()" oninput="checkDuplicateRange()"></div>
       </div>
+
+      <div style="margin-bottom:12px;"><label>Reel ki Duration</label><select id="targetMin" onchange="savePrefs(); applyDuration()">
+        <option value="0">Manual (From / To khud likhein)</option><option value="1">Taqreeban 1 minute</option><option value="2">Taqreeban 2 minute</option><option value="2.5">Taqreeban 2.5 minute</option><option value="3">Taqreeban 3 minute</option>
+      </select></div>
 
       <div class="grid-2">
         <div><label>BG Videos (Multiple select kar sakte hain)</label><input type="file" id="bgVideoInput" accept="video/*" multiple></div>
@@ -439,6 +445,7 @@
         <div class="slider-row"><span>Font Scale</span><input type="range" id="fontScale" min="0.7" max="1.35" step="0.05" value="1" oninput="syncLayoutFromSliders()"><span id="fontScaleVal">1.00x</span></div>
       </div>
 
+      <button type="button" class="btn-gold" id="todayBtn" style="margin-bottom:8px;" onclick="todayReel()">✨ Aaj ki Reel (ek click)</button>
       <button id="genBtn" onclick="fetchData()">1. Ayat & Audio Load Karein</button>
       <div class="btn-row">
         <button type="button" class="btn-green" id="playBtn" onclick="togglePreview()" disabled>▶ Preview</button>
@@ -1117,7 +1124,7 @@
       el.value = n;
       document.getElementById('fromAyah').value = 1;
       document.getElementById('toAyah').value = 1;
-      syncSurahMeta(); checkDuplicateRange();
+      syncSurahMeta(); checkDuplicateRange(); applyDuration();
     }
 
     function initSurahList() {
@@ -1176,6 +1183,7 @@
       document.getElementById('toAyah').value = next.to;
       document.getElementById('captionBox').style.display = 'none';
       syncSurahMeta(); checkDuplicateRange();
+      if (!await applyDuration()) return;
       await fetchData();
     }
 
@@ -1299,6 +1307,124 @@
       }
     }
 
+    let durationRun = 0;
+    // Target duration ke mutabiq "To Ayah" khud set karein
+    async function applyDuration() {
+      const run = ++durationRun;
+      const target = Number(document.getElementById('targetMin').value) * 60;
+      if (!target) return true;
+      const status = document.getElementById('status');
+      const surah = parseInt(document.getElementById('surah').value, 10);
+      const from = parseInt(document.getElementById('fromAyah').value, 10);
+      const count = AYAH_COUNTS[surah - 1];
+      if (!count || !(from >= 1 && from <= count)) return true;
+      const noTr = isWithoutTranslation();
+      const reciter = currentReciter();
+      let total = document.getElementById('outroEnabled').checked ? OUTRO_DURATION : 0;
+      let to = from;
+      for (let a = from; a <= count; a++) {
+        status.textContent = `Duration ke mutabiq aayaat gin raha hoon... ${surah}:${a}`;
+        const key = `${pad3(surah)}${pad3(a)}.mp3`;
+        const arDur = await probeAudioDuration(`https://everyayah.com/data/${reciter.folder}/${key}`);
+        const urDur = noTr ? 0 : await probeAudioDuration(`https://everyayah.com/data/translations/urdu_shamshad_ali_khan_46kbps/${key}`);
+        if (run !== durationRun) return false;
+        if (!arDur || (!noTr && !urDur)) { status.textContent = 'Audio duration load nahi hui. Internet check karein.'; return false; }
+        const next = total + computeAyahDuration({ arDur, urDur });
+        if (a > from && next > target * 1.1) break;
+        total = next;
+        to = a;
+        if (total >= target) break;
+      }
+      document.getElementById('toAyah').value = to;
+      checkDuplicateRange();
+      status.textContent = `Ayah ${from}-${to} • taqreeban ${formatTime(total)}`;
+      return true;
+    }
+
+    // BG videos browser mein save (IndexedDB)
+    function clipStore(mode, action) {
+      return new Promise((resolve, reject) => {
+        const open = indexedDB.open('sunksamajh_bg_clips', 1);
+        open.onupgradeneeded = () => open.result.createObjectStore('clips', { keyPath: 'id' });
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const db = open.result;
+          const tx = db.transaction('clips', mode);
+          const req = action(tx.objectStore('clips'));
+          tx.oncomplete = () => { db.close(); resolve(req.result); };
+          tx.onabort = tx.onerror = () => { db.close(); reject(tx.error); };
+        };
+      });
+    }
+
+    async function saveClip(c) {
+      try {
+        await clipStore('readwrite', st => st.put({ id: c.id, name: c.name, file: c.file, playDur: c.playDur, customDur: c.customDur }));
+      } catch {
+        document.getElementById('status').textContent = `${c.name} browser mein save nahi ho saki (jagah kam ho sakti hai).`;
+      }
+    }
+
+    async function restoreClips() {
+      try {
+        const saved = await clipStore('readonly', st => st.getAll());
+        for (const r of saved) {
+          const url = URL.createObjectURL(r.file);
+          bgClips.push({ ...r, url, actualDur: await probeVideoDuration(url) });
+        }
+        if (saved.length) await selectBgClip(0);
+      } catch {}
+    }
+
+    const UI_KEY = 'sunksamajh_reel_ui_v1';
+
+    function setSimpleMode(simple) {
+      document.body.classList.toggle('simple', simple);
+      document.getElementById('advBtn').textContent = simple ? '⚙ Advanced Settings' : '⚙ Advanced Band Karein';
+      try { localStorage.setItem(UI_KEY, simple ? 'simple' : 'advanced'); } catch {}
+      updateChipsAndLabels();
+    }
+
+    function toggleAdvanced() { setSimpleMode(!document.body.classList.contains('simple')); }
+
+    function initSimpleMode() {
+      const advanced = [
+        document.getElementById('pinUrlInput').closest('.controls-bar'),
+        document.querySelector('[onclick^="openPin("]').closest('.controls-bar'),
+        document.getElementById('surahImgInput').parentElement,
+        document.querySelector('.outro-box'),
+        document.querySelector('.cloud-box'),
+        ...document.querySelectorAll('.sliders-box'),
+        ...[...document.querySelectorAll('.controls-left > label')].filter(l => !l.querySelector('#withoutTranslation'))
+      ];
+      advanced.forEach(el => el.classList.add('adv'));
+      let mode = 'simple';
+      try { mode = localStorage.getItem(UI_KEY) || 'simple'; } catch {}
+      setSimpleMode(mode === 'simple');
+    }
+
+    // Agli aayaat load karein aur aakhri chuni hui quality mein export karein
+    async function todayReel() {
+      const btn = document.getElementById('todayBtn');
+      const genBtn = document.getElementById('genBtn');
+      const formatSelect = document.getElementById('videoFormat');
+      btn.disabled = genBtn.disabled = true;
+      try {
+        stopPreview('');
+        ayahsData = [];
+        await loadNextReel();
+        if (!ayahsData.length) return;
+        const first = ayahsData[0], last = ayahsData[ayahsData.length - 1];
+        const preset = orientPreset(EXPORT_PRESETS.find(p => p.id === selectedExportPresetId) || EXPORT_PRESETS[0]);
+        const ok = confirm(`Surah ${SURAH_NAMES[first.surah - 1]}, Ayah ${first.ayah}-${last.ayah}\n${currentReciter().name}\n${preset.width}×${preset.height} (${preset.badge})\n\nExport shuru karein?`);
+        if (!ok) return;
+        formatSelect.disabled = true;
+        await renderReel(preset);
+      } finally {
+        btn.disabled = genBtn.disabled = formatSelect.disabled = false;
+      }
+    }
+
     function savePrefs() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
@@ -1326,6 +1452,8 @@
           urduY: layout.urduY,
           fontScale: layout.fontScale,
           videoFormat,
+          presetId: selectedExportPresetId,
+          targetMin: document.getElementById('targetMin').value,
           reciter: document.getElementById('reciter').value,
           showCredits: document.getElementById('showCredits').checked,
           layouts: { ...savedLayouts, [videoFormat]: { ...layout } }
@@ -1365,6 +1493,8 @@
         }
         if (RECITERS.some(r => r.folder === p.reciter)) document.getElementById('reciter').value = p.reciter;
         if (p.showCredits !== undefined) document.getElementById('showCredits').checked = p.showCredits;
+        if (p.targetMin !== undefined) document.getElementById('targetMin').value = p.targetMin;
+        if (EXPORT_PRESETS.some(x => x.id === p.presetId)) selectedExportPresetId = p.presetId;
         savedLayouts = p.layouts || {};
         if (p.videoFormat === 'landscape') {
           Object.assign(layout, LAYOUT_DEFAULTS.landscape, savedLayouts.landscape);
@@ -1529,6 +1659,7 @@
       const val = Math.max(1, Math.min(600, Number(rawVal) || 1));
       clip.playDur = Math.round(val * 10) / 10;
       clip.customDur = true;
+      saveClip(clip);
       renderClipStrip();
       updateTotalDurationBanner();
     }
@@ -1538,6 +1669,7 @@
       if (!clip || !clip.actualDur) return;
       clip.playDur = Math.max(1, Math.round(clip.actualDur * 10) / 10);
       clip.customDur = true;
+      saveClip(clip);
       renderClipStrip();
       updateTotalDurationBanner();
     }
@@ -1545,6 +1677,7 @@
     function removeBgClip(idx) {
       const removed = bgClips.splice(idx, 1)[0];
       if (removed && removed.url) URL.revokeObjectURL(removed.url);
+      if (removed) clipStore('readwrite', st => st.delete(removed.id)).catch(() => {});
       if (!bgClips.length) {
         activeClipIdx = -1;
         if (bgVideoEl) { bgVideoEl.pause(); bgVideoEl = null; }
@@ -1656,13 +1789,17 @@
         const url = URL.createObjectURL(f);
         const actualDur = await probeVideoDuration(url);
         const initialPlay = actualDur > 0 ? Math.min(Math.round(actualDur * 10) / 10, defaultDur) : defaultDur;
-        bgClips.push({
+        const clip = {
+          id: `${Date.now()}_${bgClips.length}_${Math.random().toString(36).slice(2, 6)}`,
+          file: f,
           name: f.name,
           url,
           actualDur,
           playDur: initialPlay,
           customDur: false
-        });
+        };
+        bgClips.push(clip);
+        await saveClip(clip);
       }
 
       await selectBgClip(startIdx);
@@ -2276,6 +2413,7 @@
         item.className = `preset-item ${p.id === selectedExportPresetId ? 'selected' : ''}`;
         item.onclick = () => {
           selectedExportPresetId = p.id;
+          savePrefs();
           renderExportPresetList();
         };
         item.innerHTML = `
@@ -2888,11 +3026,13 @@
     initReciters();
     initLogos();
     restorePrefs();
+    initSimpleMode();
     loadReelHistory();
     syncSurahMeta();
     updateChipsAndLabels();
     updateTotalDurationBanner();
     drawStage();
+    restoreClips();
   </script>
 </body>
 </html>
