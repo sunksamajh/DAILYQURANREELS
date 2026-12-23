@@ -6,7 +6,7 @@
   <title>Quran Reel Auto-Maker (Outro + Logos + PWA) - #SunKSamajh | a project by :XaviSoft</title>
   <link rel="manifest" href="./manifest.json">
   <meta name="theme-color" content="#0284c7">
-  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Noto+Nastaliq+Urdu:wght@400;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Cairo:wght@500;700&family=Gulzar&family=Lateef:wght@400;700&family=Noto+Nastaliq+Urdu:wght@400;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.min.js"></script>
   <style>
     body {
@@ -319,7 +319,7 @@
         <h2>Quran Reel Auto-Maker</h2>
         <button type="button" class="btn-green btn-mini" id="installAppBtn">📲 Install App</button>
       </div>
-      <div class="subtitle">Live Stage Drag + Surah Calligraphy + Audio-Synced Glow + Custom Outro & Logos (#SunKSamajh)</div>
+      <div class="subtitle">Live Stage Drag + Surah Calligraphy + Word-by-Word Glow + Custom Outro & Logos (#SunKSamajh)</div>
 
       <div class="duration-banner" id="durationBanner">
         <div>Total Selected Time: <strong id="totalDurationText">--:--</strong> <span id="breakdownText" style="color:#94a3b8;font-size:12px;"></span></div>
@@ -331,6 +331,27 @@
       <div class="grid-2">
         <div><label>Surah ka Naam</label><select id="surahName" onchange="pickSurah(this.value)"></select></div>
         <div><label>Video Format</label><select id="videoFormat" onchange="setFormat(this.value)"><option value="portrait">Portrait 9:16 (TikTok / Reels / Shorts)</option><option value="landscape">Landscape 16:9 (YouTube)</option></select></div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <label>Arabic Font</label>
+          <select id="arabicFont" onchange="onFontChange()">
+            <option value="Amiri">Amiri (Classic Naskh)</option>
+            <option value="Scheherazade New">Scheherazade New (Quranic)</option>
+            <option value="Aref Ruqaa">Aref Ruqaa (Calligraphy)</option>
+            <option value="Lateef">Lateef (Soft Nastaliq/Arabic)</option>
+            <option value="Cairo">Cairo (Modern Clean)</option>
+          </select>
+        </div>
+        <div>
+          <label>Urdu Font</label>
+          <select id="urduFont" onchange="onFontChange()">
+            <option value="Noto Nastaliq Urdu">Noto Nastaliq Urdu</option>
+            <option value="Gulzar">Gulzar (Calligraphic Nastaliq)</option>
+            <option value="Amiri">Amiri (Urdu Naskh)</option>
+          </select>
+        </div>
       </div>
 
       <button type="button" class="btn-muted btn-mini" id="advBtn" style="margin-bottom:12px;" onclick="toggleAdvanced()">⚙ Advanced Settings</button>
@@ -463,7 +484,7 @@
           <label><input type="checkbox" id="withoutTranslation" onchange="onTranslationModeChange(); checkDuplicateRange();"> Without Translation (Sirf Tilawat)</label>
           <label><input type="checkbox" id="gaplessTrim" checked onchange="savePrefs()"> Auto Silence Trim (Tilawat Rawani)</label>
           <label><input type="checkbox" id="showCredits" checked onchange="savePrefs(); drawStage()"> Qari & Tarjuma ka Naam</label>
-          <label><input type="checkbox" id="glowEnabled" checked onchange="drawStage()"> Audio-Synced Glow</label>
+          <label><input type="checkbox" id="glowEnabled" checked onchange="drawStage()"> Word-by-Word Glow</label>
           <label><input type="checkbox" id="outroEnabled" checked onchange="updateTotalDurationBanner(); drawStage()"> Auto Sadqa-e-Jariya Outro</label>
           <label><input type="checkbox" id="urduClarityEq" checked onchange="savePrefs()"> Tarjuma Audio Enhance</label>
           <label><input type="checkbox" id="colorizeSurahPng" checked onchange="drawStage()"> Colorize Surah PNG</label>
@@ -626,6 +647,9 @@
     let cloudConfig = { binId: '', apiKey: '' };
     let previewIndex = 0;
     let previewMode = 'ar';
+    let previewSegStartAt = 0;
+    let previewSegDur = 0;
+    let previewRafId = 0;
     let stageView = 'ayah';
     let bgClips = [];
     let activeClipIdx = -1;
@@ -646,6 +670,21 @@
     let surahMetaTimer = null;
     let lastSurahImgUrl = '';
     let lastExportBlobUrl = '';
+
+    function getArabicFont() {
+      return document.getElementById('arabicFont')?.value || 'Amiri';
+    }
+    function getUrduFont() {
+      return document.getElementById('urduFont')?.value || 'Noto Nastaliq Urdu';
+    }
+    function onFontChange() {
+      const arF = getArabicFont();
+      const urF = getUrduFont();
+      document.querySelectorAll('.arabic-text').forEach(el => { el.style.fontFamily = `'${arF}', serif`; });
+      document.querySelectorAll('.urdu-text').forEach(el => { el.style.fontFamily = `'${urF}', serif`; });
+      savePrefs();
+      drawStage();
+    }
 
     function escapeHtml(val) {
       return String(val ?? '')
@@ -967,6 +1006,8 @@
     function stopPreview(statusMessage = 'Preview stopped.') {
       previewSessionId += 1;
       previewItem = null;
+      previewSegDur = 0;
+      cancelAnimationFrame(previewRafId);
       clearInterval(clipTimer);
 
       if (previewSleepTimer) {
@@ -1225,6 +1266,8 @@
     function renderAyahCards() {
       const results = document.getElementById('results');
       const noTr = isWithoutTranslation();
+      const arFont = getArabicFont();
+      const urFont = getUrduFont();
       results.innerHTML = '';
       document.getElementById('ayahHint').textContent = bgClips.length
         ? 'Har ayat ke neechay video chunein ya "Agli ayat ke saath group" se 2–3 ayat ikathi karein.'
@@ -1251,9 +1294,9 @@
         const gLabel = groupMeta.get(item) || '';
         const card = document.createElement('div');
         card.className = `ayah-card${gLabel ? ' grouped-cont' : ''}`; card.style.cursor = 'pointer';
-        const urHtml = noTr ? '' : `<div class="urdu-text">${escapeHtml(item.urText)}</div>`;
+        const urHtml = noTr ? '' : `<div class="urdu-text" style="font-family:'${escapeHtml(urFont)}', serif;">${escapeHtml(item.urText)}</div>`;
         const gBadge = gLabel ? `<span class="ayah-group-tag">${escapeHtml(gLabel)}</span>` : '';
-        card.innerHTML = `<div class="ayah-head"><div class="ayah-title">${escapeHtml(item.ref)}${gBadge}</div><div class="ayah-dur">⏱ ${escapeHtml(durLabel)}</div></div><div class="arabic-text">${escapeHtml(item.arText)}</div>${urHtml}`;
+        card.innerHTML = `<div class="ayah-head"><div class="ayah-title">${escapeHtml(item.ref)}${gBadge}</div><div class="ayah-dur">⏱ ${escapeHtml(durLabel)}</div></div><div class="arabic-text" style="font-family:'${escapeHtml(arFont)}', serif;">${escapeHtml(item.arText)}</div>${urHtml}`;
         card.onclick = () => {
           stageView = 'ayah'; previewIndex = idx; previewItem = null;
           const first = assignedClips(item)[0];
@@ -1535,7 +1578,7 @@
       };
       ctx.textAlign = 'center';
       ctx.direction = 'rtl';
-      line(first.surahAr, mid - 80, 150, '"Aref Ruqaa", "Amiri", serif', '#fde68a', true);
+      line(first.surahAr, mid - 80, 150, `"Aref Ruqaa", "${getArabicFont()}", serif`, '#fde68a', true);
       ctx.direction = 'ltr';
       line(`Surah ${SURAH_NAMES[first.surah - 1]}`, mid + 70, 90, 'system-ui, sans-serif', '#ffffff');
       const ayat = first.ayah === last.ayah ? `Ayah ${first.ayah}` : `Ayat ${first.ayah}-${last.ayah}`;
@@ -1814,6 +1857,8 @@
           bgVol: document.getElementById('bgVol').value,
           quranSpeed: document.getElementById('quranSpeed').value,
           urduSpeed: document.getElementById('urduSpeed').value,
+          arabicFont: getArabicFont(),
+          urduFont: getUrduFont(),
           urduClarityEq: document.getElementById('urduClarityEq').checked,
           gaplessTrim: document.getElementById('gaplessTrim').checked,
           withoutTranslation: document.getElementById('withoutTranslation').checked,
@@ -1859,6 +1904,8 @@
         if (p.bgVol !== undefined) document.getElementById('bgVol').value = p.bgVol;
         if (p.quranSpeed !== undefined) document.getElementById('quranSpeed').value = p.quranSpeed;
         if (p.urduSpeed !== undefined) document.getElementById('urduSpeed').value = p.urduSpeed;
+        if (p.arabicFont) document.getElementById('arabicFont').value = p.arabicFont;
+        if (p.urduFont) document.getElementById('urduFont').value = p.urduFont;
         if (p.urduClarityEq !== undefined) document.getElementById('urduClarityEq').checked = p.urduClarityEq;
         if (p.gaplessTrim !== undefined) document.getElementById('gaplessTrim').checked = p.gaplessTrim;
         if (p.withoutTranslation !== undefined) document.getElementById('withoutTranslation').checked = p.withoutTranslation;
@@ -2326,6 +2373,116 @@
       return lines;
     }
 
+    function fitWrappedLines(ctx, text, maxWidth, baseSize, minScale, stepY, startY, bottomLimit, weight = 700, fontFamily = 'Amiri') {
+      let fit = 1;
+      let lines = [];
+      for (;;) {
+        const px = Math.max(20, Math.round(baseSize * fit));
+        ctx.font = `${weight} ${px}px "${fontFamily}", serif`;
+        lines = wrapLines(ctx, text, maxWidth);
+        const lh = Math.round(stepY * fit);
+        if (startY + Math.max(0, lines.length - 1) * lh <= bottomLimit || fit <= minScale) {
+          return { fit, px, lh, lines };
+        }
+        fit -= 0.05;
+      }
+    }
+
+    function drawWordGlowLines(ctx, layoutData, startY, centerX, opts) {
+      const { fit, px, lh, lines } = layoutData;
+      const {
+        glowEnabled,
+        glowColor,
+        pulse,
+        progress,
+        baseColor,
+        activeColor,
+        dimColor,
+        strokeColor,
+        strokeWidth,
+        fontFamily,
+        weight
+      } = opts;
+
+      const lineWordLists = lines.map(l => l.split(/\s+/).filter(Boolean));
+      const totalWords = lineWordLists.reduce((acc, ws) => acc + ws.length, 0);
+      let activeWordIdx = -1;
+      if (totalWords > 0) {
+        const p = Math.max(0, Math.min(0.9999, Number(progress) || 0));
+        const weights = lineWordLists.flat().map(w => Math.max(1, w.replace(/[^\p{L}\p{N}]/gu, '').length));
+        const totalW = weights.reduce((a, b) => a + b, 0) || totalWords;
+        let accW = 0;
+        activeWordIdx = totalWords - 1;
+        for (let i = 0; i < weights.length; i++) {
+          accW += weights[i];
+          if (p * totalW < accW) { activeWordIdx = i; break; }
+        }
+      }
+
+      const spaceW = ctx.measureText(' ').width;
+      let globalWordCursor = 0;
+      let y = startY;
+
+      ctx.save();
+      ctx.direction = 'rtl';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = strokeWidth;
+      ctx.strokeStyle = strokeColor;
+      ctx.font = `${weight} ${px}px "${fontFamily}", serif`;
+
+      for (const words of lineWordLists) {
+        const wordWidths = words.map(w => ctx.measureText(w).width);
+        const totalLineW = wordWidths.reduce((a, b) => a + b, 0) + Math.max(0, words.length - 1) * spaceW;
+        let cursorX = centerX + totalLineW / 2;
+
+        // Pass 1: base/dimmed words + stroke
+        let xPass = cursorX;
+        for (let i = 0; i < words.length; i++) {
+          const w = words[i];
+          const ww = wordWidths[i];
+          const gIdx = globalWordCursor + i;
+          xPass -= ww;
+
+          const isCurrent = glowEnabled && gIdx === activeWordIdx;
+          const isPast = glowEnabled && gIdx < activeWordIdx;
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = !glowEnabled ? baseColor : (isPast ? baseColor : dimColor);
+          ctx.strokeText(w, xPass, y);
+          ctx.fillText(w, xPass, y);
+          xPass -= spaceW;
+        }
+
+        // Pass 2: active glowing word on top
+        if (glowEnabled) {
+          let xGlow = cursorX;
+          for (let i = 0; i < words.length; i++) {
+            const w = words[i];
+            const ww = wordWidths[i];
+            const gIdx = globalWordCursor + i;
+            xGlow -= ww;
+            if (gIdx === activeWordIdx) {
+              ctx.save();
+              ctx.shadowColor = glowColor;
+              ctx.shadowBlur = 34 * pulse;
+              ctx.fillStyle = activeColor;
+              ctx.strokeText(w, xGlow, y);
+              ctx.fillText(w, xGlow, y);
+              ctx.restore();
+            }
+            xGlow -= spaceW;
+          }
+        }
+
+        globalWordCursor += words.length;
+        y += lh;
+      }
+
+      ctx.restore();
+      return { endY: y, fit };
+    }
+
     function drawMedallion(ctx, x, y, r, digit, glowColor, glowBlur) {
       ctx.save(); ctx.translate(x, y);
       if (glowBlur > 0) { ctx.shadowColor = glowColor; ctx.shadowBlur = glowBlur; }
@@ -2333,7 +2490,7 @@
       ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
       ctx.fillStyle = 'rgba(251,191,36,0.16)';
       ctx.beginPath(); ctx.arc(0, 0, r - 6, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#fde68a'; ctx.font = `700 ${Math.round(r * 0.95)}px "Amiri", serif`;
+      ctx.fillStyle = '#fde68a'; ctx.font = `700 ${Math.round(r * 0.95)}px "${getArabicFont()}", serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(digit, 0, 4);
       ctx.restore();
     }
@@ -2388,6 +2545,8 @@
       const glowColor = document.getElementById('glowColor').value;
       const fatherName = (document.getElementById('fatherName').value || '').trim();
       const pulse = 0.78 + 0.22 * Math.sin(elapsed * 4.5);
+      const arFont = getArabicFont();
+      const urFont = getUrduFont();
 
       if (typeof customDrawer === 'function') customDrawer(ctx, elapsed, 0.78); else drawBackground(ctx, 0.78);
 
@@ -2395,19 +2554,19 @@
       const land = W > H, cx = 540;
       if (land) { ctx.save(); ctx.translate(-60, -85); }
       ctx.shadowColor = hexToRgba(glowColor, 0.75); ctx.shadowBlur = 32 * pulse;
-      ctx.fillStyle = '#fde68a'; ctx.font = '700 84px "Amiri", serif'; ctx.direction = 'rtl';
+      ctx.fillStyle = '#fde68a'; ctx.font = `700 84px "${arFont}", serif`; ctx.direction = 'rtl';
       ctx.fillText('صَدَقَ اللَّهُ الْعَظِيمُ', cx, 370);
 
       ctx.shadowBlur = 0; ctx.strokeStyle = 'rgba(251,191,36,0.55)'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.moveTo(250, 445); ctx.lineTo(830, 445); ctx.stroke();
 
-      ctx.fillStyle = '#ffffff'; ctx.font = '700 44px "Noto Nastaliq Urdu", serif';
+      ctx.fillStyle = '#ffffff'; ctx.font = `700 44px "${urFont}", serif`;
       ctx.fillText('میرے پیارے والد محترم کے لیے صدقہ جاریہ', cx, 570);
       if (fatherName) {
-        ctx.fillStyle = '#fef08a'; ctx.font = '700 46px "Noto Nastaliq Urdu", serif';
+        ctx.fillStyle = '#fef08a'; ctx.font = `700 46px "${urFont}", serif`;
         ctx.fillText(fatherName, cx, 665);
       }
-      ctx.font = '400 38px "Noto Nastaliq Urdu", serif'; ctx.fillStyle = '#fde68a';
+      ctx.font = `400 38px "${urFont}", serif`; ctx.fillStyle = '#fde68a';
       ctx.fillText('شیئر کریں اور آپ بھی ثواب میں شریک ہوں', cx, fatherName ? 765 : 685);
 
       ctx.direction = 'ltr'; ctx.fillStyle = '#e2e8f0'; ctx.font = '600 31px system-ui, sans-serif';
@@ -2454,7 +2613,7 @@
       ctx.restore();
     }
 
-    function renderScene(ctx, item, mode, elapsed, fadeIn = 1, customDrawer = null) {
+    function renderScene(ctx, item, mode, elapsed, fadeIn = 1, customDrawer = null, segElapsed = 0, segDur = 0) {
       if (mode === 'outro') { renderOutroScene(ctx, elapsed, fadeIn, customDrawer); return; }
 
       const noTr = isWithoutTranslation();
@@ -2463,8 +2622,11 @@
       const watermark = (document.getElementById('watermarkText').value || '').trim();
       const scale = layout.fontScale;
       const pulse = 0.78 + 0.22 * Math.sin(elapsed * 5);
-      const isAr = mode === 'ar';
-      const isUr = mode === 'ur' && !noTr;
+      const showAr = mode === 'ar' || noTr;
+      const showUr = mode === 'ur' && !noTr;
+      const arFont = getArabicFont();
+      const urFont = getUrduFont();
+      const wordProgress = segDur > 0 ? Math.max(0, Math.min(1, segElapsed / segDur)) : 0;
 
       if (typeof customDrawer === 'function') customDrawer(ctx, elapsed, 0.68); else drawBackground(ctx, 0.68);
 
@@ -2480,7 +2642,7 @@
         ctx.drawImage(surahSrc, (W - iw) / 2, topY, iw, ih);
       } else {
         ctx.shadowColor = hexToRgba(glowColor, 0.65); ctx.shadowBlur = 26;
-        ctx.fillStyle = '#fde68a'; ctx.font = `700 ${Math.round(82 * scale * layout.surahScale)}px "Aref Ruqaa", "Amiri", serif`;
+        ctx.fillStyle = '#fde68a'; ctx.font = `700 ${Math.round(82 * scale * layout.surahScale)}px "Aref Ruqaa", "${arFont}", serif`;
         ctx.fillText(item.surahAr, W / 2, layout.surahY);
       }
       ctx.restore();
@@ -2502,54 +2664,59 @@
       ctx.fillStyle = 'rgba(226,232,240,0.45)'; ctx.font = '500 22px system-ui, sans-serif';
       ctx.fillText('a project by :XaviSoft', W / 2, H - (W > H ? 32 : 95));
 
-      ctx.save();
-      const arScale = noTr ? scale * 1.18 : scale;
-      ctx.globalAlpha = fadeIn * (glowEnabled ? (isAr || noTr ? 1 : 0.55) : 1);
-      let y = noTr ? Math.max(layout.arabicY, W > H ? 500 : 740) : layout.arabicY;
-      const arBottom = noTr ? H - 200 : layout.urduY - 60;
-      let arFit = arScale, arLines;
-      ctx.direction = 'rtl';
-      for (;;) {
-        ctx.font = `700 ${Math.round(64 * arFit)}px "Amiri", serif`;
-        arLines = wrapLines(ctx, item.arText, W - 160);
-        if (y + arLines.length * 115 * arFit + 36 + 44 * arFit <= arBottom || arFit <= 0.45) break;
-        arFit -= 0.05;
-      }
-      ctx.fillStyle = '#ffffff';
-      if (glowEnabled && (isAr || noTr)) { ctx.shadowColor = glowColor; ctx.shadowBlur = 34 * pulse; }
-      ctx.lineJoin = 'round';
-      ctx.lineWidth = 7;
-      ctx.strokeStyle = 'rgba(5, 8, 17, 0.65)';
-      for (const line of arLines) {
-        ctx.strokeText(line, W / 2, y);
-        ctx.fillText(line, W / 2, y);
-        y += Math.round(115 * arFit);
-      }
-      if (!item.bismillah) drawMedallion(ctx, W / 2, y + 36, Math.round(44 * arFit), toArDigits(item.ayah), glowColor, glowEnabled && (isAr || noTr) ? 28 * pulse : 0);
-      ctx.restore();
-
-      if (!noTr) {
+      if (showAr) {
         ctx.save();
-        ctx.globalAlpha = fadeIn * (glowEnabled ? (isUr ? 1 : 0.58) : 0.9);
-        ctx.direction = 'rtl';
-        let urFit = scale, urLines;
-        for (;;) {
-          ctx.font = `400 ${Math.round(44 * urFit)}px "Noto Nastaliq Urdu", serif`;
-          urLines = wrapLines(ctx, item.urText, W - 180);
-          if (layout.urduY + (urLines.length - 1) * 92 * urFit <= H - (W > H ? 155 : 225) || urFit <= 0.5) break;
-          urFit -= 0.05;
+        ctx.globalAlpha = fadeIn;
+        const arBaseSize = noTr ? 72 * scale : 64 * scale;
+        const arStartY = noTr ? Math.max(layout.arabicY, W > H ? 480 : 720) : layout.arabicY;
+        const arBottom = H - (W > H ? 220 : 320);
+        const arLayout = fitWrappedLines(ctx, item.arText, W - 160, arBaseSize, 0.45, 115, arStartY, arBottom, 700, arFont);
+        const res = drawWordGlowLines(ctx, arLayout, arStartY, W / 2, {
+          glowEnabled,
+          glowColor,
+          pulse,
+          progress: wordProgress,
+          baseColor: '#ffffff',
+          activeColor: '#fef08a',
+          dimColor: 'rgba(255,255,255,0.78)',
+          strokeColor: 'rgba(5, 8, 17, 0.72)',
+          strokeWidth: 7,
+          fontFamily: arFont,
+          weight: 700
+        });
+        if (!item.bismillah) {
+          drawMedallion(
+            ctx,
+            W / 2,
+            res.endY + Math.round(28 * arLayout.fit),
+            Math.round(44 * arLayout.fit),
+            toArDigits(item.ayah),
+            glowColor,
+            glowEnabled ? 28 * pulse : 0
+          );
         }
-        ctx.fillStyle = glowEnabled && isUr ? '#fef08a' : '#f1f5f9'; ctx.direction = 'rtl';
-        if (glowEnabled && isUr) { ctx.shadowColor = glowColor; ctx.shadowBlur = 26 * pulse; }
-        let uy = layout.urduY;
-        ctx.lineJoin = 'round';
-        ctx.lineWidth = 8;
-        ctx.strokeStyle = 'rgba(5, 8, 17, 0.78)';
-        for (const line of urLines) {
-          ctx.strokeText(line, W / 2, uy);
-          ctx.fillText(line, W / 2, uy);
-          uy += Math.round(92 * urFit);
-        }
+        ctx.restore();
+      }
+
+      if (showUr) {
+        ctx.save();
+        ctx.globalAlpha = fadeIn;
+        const urStartY = Math.max(layout.arabicY, Math.min(layout.urduY, W > H ? 460 : 760));
+        const urBottom = H - (W > H ? 165 : 250);
+        const urLayout = fitWrappedLines(ctx, item.urText, W - 170, 52 * scale, 0.5, 102, urStartY, urBottom, 400, urFont);
+        drawWordGlowLines(ctx, urLayout, urStartY, W / 2, {
+          glowEnabled,
+          glowColor,
+          pulse,
+          progress: wordProgress,
+          baseColor: '#f8fafc',
+          activeColor: '#fef08a',
+          dimColor: 'rgba(241,245,249,0.76)',
+          strokeColor: 'rgba(5, 8, 17, 0.82)',
+          strokeWidth: 8,
+          fontFamily: urFont,
+          weight: 400
+        });
         ctx.restore();
       }
     }
@@ -2559,7 +2726,27 @@
         ayah: 5, surahAr: 'سُورَةُ الشَّرْحِ', ref: 'Ash-Sharh (94:5)',
         arText: 'فَإِنَّ مَعَ الْعُسْرِ يُسْرًا', urText: 'پس بے شک دشواری کے ساتھ آسانی ہے'
       };
-      renderScene(stageCtx, sample, stageView === 'outro' ? 'outro' : previewMode, elapsed, 1);
+      const segElapsed = previewSegDur > 0 ? Math.max(0, (performance.now() - previewSegStartAt) / 1000) : 0;
+      renderScene(
+        stageCtx,
+        sample,
+        stageView === 'outro' ? 'outro' : previewMode,
+        elapsed,
+        1,
+        null,
+        segElapsed,
+        previewSegDur
+      );
+    }
+
+    function startPreviewGlowLoop(sessionId) {
+      cancelAnimationFrame(previewRafId);
+      const tick = () => {
+        if (sessionId !== previewSessionId || !isPreviewPlaying) return;
+        drawStage(performance.now() / 1000);
+        previewRafId = requestAnimationFrame(tick);
+      };
+      previewRafId = requestAnimationFrame(tick);
     }
 
     function probeAudioDuration(url) {
@@ -2707,6 +2894,12 @@
         const finish = () => {
           if (activePreviewAudio === a) activePreviewAudio = null;
           resolve();
+        };
+        a.onloadedmetadata = () => {
+          if (isFinite(a.duration) && a.duration > 0) {
+            previewSegDur = a.duration / (a.playbackRate || 1);
+            previewSegStartAt = performance.now();
+          }
         };
         a.onended = finish; a.onerror = finish;
         a.play().catch(finish);
@@ -2875,6 +3068,7 @@
       stopPreview('');
       const sessionId = previewSessionId;
       setPreviewButtonState(true);
+      startPreviewGlowLoop(sessionId);
 
       const status = document.getElementById('status');
       const noTr = isWithoutTranslation();
@@ -2949,6 +3143,8 @@
               previewItem = step.item;
               previewIndex = Math.max(0, ayahsData.indexOf(step.item));
               previewMode = step.mode;
+              previewSegDur = buf.duration;
+              previewSegStartAt = performance.now();
               drawStage(performance.now() / 1000);
               const grpTag = step.groupLabel ? ` [${step.groupLabel}]` : '';
               const speed = step.mode === 'ur' ? audioSpeed.urdu : audioSpeed.quran;
@@ -2999,6 +3195,8 @@
             previewItem = step.item;
             previewIndex = Math.max(0, ayahsData.indexOf(step.item));
             previewMode = step.mode;
+            previewSegDur = (step.mode === 'ur' ? step.item.urDur : step.item.arDur) || 3;
+            previewSegStartAt = performance.now();
             drawStage(performance.now() / 1000);
             const grpTag = step.groupLabel ? ` [${step.groupLabel}]` : '';
             const speed = step.mode === 'ur' ? audioSpeed.urdu : audioSpeed.quran;
@@ -3022,6 +3220,7 @@
         if (sessionId !== previewSessionId) return;
         clearInterval(clipTimer);
         previewItem = null;
+        previewSegDur = 0;
         if (document.getElementById('outroEnabled').checked) {
           stageView = 'outro';
           status.textContent = 'Preview: Sadaq Allah-ul-Azeem & Sadqa-e-Jariya Outro';
@@ -3037,6 +3236,7 @@
         status.textContent = 'Preview complete.';
       } finally {
         if (sessionId === previewSessionId) {
+          cancelAnimationFrame(previewRafId);
           setPreviewButtonState(false);
         }
       }
@@ -3707,7 +3907,7 @@
 
             const active = segmentAt(segments, elapsed);
             const fadeIn = Math.min(1, Math.max(0, elapsed - active.start) / 0.45);
-            renderScene(masterCtx, active.item, active.mode, elapsed, fadeIn, drawExportBg);
+            renderScene(masterCtx, active.item, active.mode, elapsed, fadeIn, drawExportBg, elapsed - active.start, active.duration);
 
             outCtx.fillStyle = '#050811';
             outCtx.fillRect(0, 0, outW, outH);
@@ -3874,7 +4074,7 @@
 
         const active = segmentAt(segments, elapsed);
         const fadeIn = Math.min(1, Math.max(0, elapsed - active.start) / 0.45);
-        renderScene(masterCtx, active.item, active.mode, elapsed, fadeIn, drawExportBg);
+        renderScene(masterCtx, active.item, active.mode, elapsed, fadeIn, drawExportBg, elapsed - active.start, active.duration);
 
         outCtx.fillStyle = '#050811';
         outCtx.fillRect(0, 0, outW, outH);
