@@ -284,8 +284,24 @@
 
     .results { margin-top: 18px; }
     .ayah-card { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 12px; margin-bottom: 10px; }
-    .ayah-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
-    .ayah-title { font-size: 12px; color: #fbbf24; }
+    .ayah-card.grouped-cont { border-left: 3px solid #fbbf24; }
+    .ayah-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+    .ayah-title { font-size: 12px; color: #fbbf24; display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .ayah-group-tag {
+      font-size: 10px; font-weight: 700; color: #fde68a;
+      background: rgba(251, 191, 36, 0.16); border: 1px solid rgba(251, 191, 36, 0.45);
+      padding: 1px 7px; border-radius: 999px; white-space: nowrap;
+    }
+    .ayah-merge-row { margin-top: 8px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .merge-btn {
+      width: auto; padding: 5px 10px; font-size: 11px; font-weight: 600;
+      border-radius: 999px; background: #1e293b; border: 1px solid #475569; color: #cbd5e1;
+      cursor: pointer; transition: border-color 0.15s, background 0.15s;
+    }
+    .merge-btn:hover { border-color: #fbbf24; color: #fde68a; }
+    .merge-btn.active {
+      background: rgba(217, 119, 6, 0.25); border-color: #fbbf24; color: #fde68a;
+    }
     .ayah-dur {
       font-size: 11px; font-weight: 600; color: #38bdf8;
       background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.35);
@@ -1153,29 +1169,116 @@
       return ar + ur + GAP_AR_UR + GAP_NEXT_AYAH;
     }
 
+    const MERGE_KEY = 'sunksamajh_ayah_merges_v1';
+    let ayahMerges = {};
+    try { ayahMerges = JSON.parse(localStorage.getItem(MERGE_KEY)) || {}; } catch {}
+
+    function isMergedWithNext(item) {
+      return Boolean(item && !item.bismillah && ayahMerges[`${item.surah}:${item.ayah}`]);
+    }
+
+    function toggleMergeWithNext(item) {
+      if (!item || item.bismillah) return;
+      const key = `${item.surah}:${item.ayah}`;
+      if (ayahMerges[key]) delete ayahMerges[key]; else ayahMerges[key] = true;
+      try { localStorage.setItem(MERGE_KEY, JSON.stringify(ayahMerges)); } catch {}
+      renderAyahCards();
+      const totalGroups = buildPlaybackGroups(ayahsData).length;
+      document.getElementById('status').textContent = ayahMerges[key]
+        ? `Ayah ${item.ayah} agli ayat ke saath group ho gayi (${totalGroups} groups).`
+        : `Ayah ${item.ayah} ka group unlink ho gaya (${totalGroups} groups).`;
+    }
+
+    function buildPlaybackGroups(items) {
+      const groups = [];
+      for (let i = 0; i < items.length; i++) {
+        const cur = items[i];
+        if (cur.bismillah) {
+          groups.push([cur]);
+          continue;
+        }
+        const g = [cur];
+        while (i + 1 < items.length && !items[i + 1].bismillah && isMergedWithNext(items[i])) {
+          i++;
+          g.push(items[i]);
+        }
+        groups.push(g);
+      }
+      return groups;
+    }
+
+    function buildPlaybackSteps(list, noTr) {
+      const steps = [];
+      if (noTr) {
+        for (const item of list) steps.push({ item, mode: 'ar', groupLabel: '' });
+        return steps;
+      }
+      const groups = buildPlaybackGroups(list);
+      for (const g of groups) {
+        const label = g.length > 1 ? `Group ${g[0].ayah}–${g[g.length - 1].ayah}` : '';
+        for (const item of g) steps.push({ item, mode: 'ar', groupLabel: label });
+        for (const item of g) steps.push({ item, mode: 'ur', groupLabel: label });
+      }
+      return steps;
+    }
+
     function renderAyahCards() {
       const results = document.getElementById('results');
       const noTr = isWithoutTranslation();
       results.innerHTML = '';
       document.getElementById('ayahHint').textContent = bgClips.length
-        ? 'Har ayat ke neechay video ki tasveer par click karein. ✓ wali video us ayat par chalegi.'
-        : 'Ayat load ho gayin. Ab BG videos daalein, phir yahan chunein.';
+        ? 'Har ayat ke neechay video chunein ya "Agli ayat ke saath group" se 2–3 ayat ikathi karein.'
+        : 'Ayat load ho gayin. Ab BG videos daalein ya "Agli ayat ke saath group" se 2–3 ayat ki tilawat ek saath chalayein.';
+
+      const groupMeta = new Map();
+      if (!noTr) {
+        let gNum = 0;
+        for (const g of buildPlaybackGroups(ayahsData)) {
+          if (g.length > 1) {
+            gNum++;
+            const range = `${g[0].ayah}–${g[g.length - 1].ayah}`;
+            for (const it of g) groupMeta.set(it, `Group ${gNum}: Ayat ${range}`);
+          }
+        }
+      }
+
       ayahsData.forEach((item, idx) => {
         const arEff = item.arDur ? (item.arDur / audioSpeed.quran).toFixed(1) + 's' : '?';
         const urEff = item.urDur ? (item.urDur / audioSpeed.urdu).toFixed(1) + 's' : '?';
         const durLabel = noTr
           ? `${formatTime(computeAyahDuration(item))} (AR ${arEff} only)`
           : `${formatTime(computeAyahDuration(item))} (AR ${arEff} + UR ${urEff})`;
+        const gLabel = groupMeta.get(item) || '';
         const card = document.createElement('div');
-        card.className = 'ayah-card'; card.style.cursor = 'pointer';
+        card.className = `ayah-card${gLabel ? ' grouped-cont' : ''}`; card.style.cursor = 'pointer';
         const urHtml = noTr ? '' : `<div class="urdu-text">${escapeHtml(item.urText)}</div>`;
-        card.innerHTML = `<div class="ayah-head"><div class="ayah-title">${escapeHtml(item.ref)}</div><div class="ayah-dur">⏱ ${escapeHtml(durLabel)}</div></div><div class="arabic-text">${escapeHtml(item.arText)}</div>${urHtml}`;
+        const gBadge = gLabel ? `<span class="ayah-group-tag">${escapeHtml(gLabel)}</span>` : '';
+        card.innerHTML = `<div class="ayah-head"><div class="ayah-title">${escapeHtml(item.ref)}${gBadge}</div><div class="ayah-dur">⏱ ${escapeHtml(durLabel)}</div></div><div class="arabic-text">${escapeHtml(item.arText)}</div>${urHtml}`;
         card.onclick = () => {
           stageView = 'ayah'; previewIndex = idx; previewItem = null;
           const first = assignedClips(item)[0];
           if (first !== undefined && first !== activeClipIdx) selectBgClip(first);
           drawStage();
         };
+
+        if (!noTr && idx < ayahsData.length - 1) {
+          const next = ayahsData[idx + 1];
+          const linked = isMergedWithNext(item);
+          const mergeRow = document.createElement('div');
+          mergeRow.className = 'ayah-merge-row';
+          mergeRow.onclick = e => e.stopPropagation();
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `merge-btn${linked ? ' active' : ''}`;
+          btn.textContent = linked
+            ? `✓ Ayah ${next.ayah} ke saath grouped (Unlink)`
+            : `🔗 Agli ayat (${next.ayah}) ke saath group karein`;
+          btn.title = 'Checked ayat ki tilawat pehle ek saath chalegi, phir sab ka tarjuma ek saath';
+          btn.onclick = () => toggleMergeWithNext(item);
+          mergeRow.appendChild(btn);
+          card.appendChild(mergeRow);
+        }
+
         card.appendChild(clipChooser(item));
         results.appendChild(card);
       });
@@ -2744,11 +2847,12 @@
       }
     }
 
-    function updatePreviewClip(item, i, list, seqStart, sessionId) {
+    function updatePreviewClip(item, seqStart, sessionId, customSlotSec = 0) {
       clearInterval(clipTimer);
       const chosen = assignedClips(item);
       if (chosen.length > 1) {
-        const slotMs = computeAyahDuration(item) * 1000 / chosen.length;
+        const durSec = customSlotSec > 0 ? customSlotSec : computeAyahDuration(item);
+        const slotMs = durSec * 1000 / chosen.length;
         const startedAt = performance.now();
         if (chosen[0] !== activeClipIdx) selectBgClip(chosen[0]);
         clipTimer = setInterval(() => {
@@ -2776,13 +2880,14 @@
       const noTr = isWithoutTranslation();
       const enhanceUr = document.getElementById('urduClarityEq').checked;
       const list = playItems();
+      const steps = buildPlaybackSteps(list, noTr);
       stageView = 'ayah';
       const seqStart = performance.now();
 
       try {
         let useWebAudio = false;
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (AudioCtx) {
+        if (AudioCtx && steps.length) {
           try {
             const ctx = new AudioCtx();
             previewAudioCtx = ctx;
@@ -2795,57 +2900,67 @@
             limiter.release.value = 0.08;
             limiter.connect(ctx.destination);
 
+            const bufCache = new Map();
+            const getItemData = item => {
+              if (!bufCache.has(item)) {
+                bufCache.set(item, loadPreviewItemBuffers(ctx, item, noTr, enhanceUr));
+              }
+              return bufCache.get(item);
+            };
+
             status.textContent = 'Gapless tilawat load ho rahi hai...';
-            let curPrep = loadPreviewItemBuffers(ctx, list[0], noTr, enhanceUr);
-            let curData = await curPrep;
+            let curData = await getItemData(steps[0].item);
             if (sessionId !== previewSessionId) return;
             useWebAudio = true;
 
             let nextStart = ctx.currentTime + 0.04;
-            for (let i = 0; i < list.length; i++) {
+            let lastClipItem = null;
+            for (let s = 0; s < steps.length; s++) {
               if (sessionId !== previewSessionId) return;
-              const nextPrep = i + 1 < list.length
-                ? loadPreviewItemBuffers(ctx, list[i + 1], noTr, enhanceUr).catch(() => null)
-                : null;
+              const step = steps[s];
+              const nextStep = steps[s + 1] || null;
+              const nextPrep = nextStep ? getItemData(nextStep.item).catch(() => null) : null;
 
-              const arStart = Math.max(nextStart, ctx.currentTime + 0.01);
-              const arEnd = schedulePreviewBuffer(ctx, limiter, curData.arBuf, arStart, 'ar', sessionId);
-              nextStart = arEnd;
-
-              let urStart = arEnd;
-              let urEnd = arEnd;
-              if (!noTr && curData.urBuf) {
-                urStart = arEnd + GAP_AR_UR;
-                urEnd = schedulePreviewBuffer(ctx, limiter, curData.urBuf, urStart, 'ur', sessionId);
-                nextStart = urEnd + GAP_NEXT_AYAH;
+              const buf = step.mode === 'ur' ? curData.urBuf : curData.arBuf;
+              if (!buf) {
+                if (nextPrep) {
+                  const nd = await nextPrep;
+                  if (nd) curData = nd;
+                }
+                continue;
               }
 
-              await waitUntilAudioTime(ctx, arStart, sessionId);
+              const startTime = Math.max(nextStart, ctx.currentTime + 0.01);
+              const endTime = schedulePreviewBuffer(ctx, limiter, buf, startTime, step.mode, sessionId);
+              nextStart = endTime + (step.mode === 'ar' && !noTr ? GAP_AR_UR : GAP_NEXT_AYAH);
+
+              await waitUntilAudioTime(ctx, startTime, sessionId);
               if (sessionId !== previewSessionId) return;
-              updatePreviewClip(list[i], i, list, seqStart, sessionId);
-              previewItem = list[i];
-              previewIndex = Math.max(0, ayahsData.indexOf(list[i]));
-              previewMode = 'ar';
+
+              if (step.item !== lastClipItem) {
+                const sameAsNext = nextStep && nextStep.item === step.item && nextStep.mode === 'ur';
+                const slotSec = sameAsNext && curData.urBuf
+                  ? buf.duration + curData.urBuf.duration
+                  : buf.duration;
+                updatePreviewClip(step.item, seqStart, sessionId, slotSec);
+                lastClipItem = step.item;
+              }
+
+              previewItem = step.item;
+              previewIndex = Math.max(0, ayahsData.indexOf(step.item));
+              previewMode = step.mode;
               drawStage(performance.now() / 1000);
-              status.textContent = `Preview: ${list[i].ref} (Arabic ${audioSpeed.quran.toFixed(2)}x${isGaplessTrimEnabled() ? ' • Gapless' : ''})`;
+              const grpTag = step.groupLabel ? ` [${step.groupLabel}]` : '';
+              const speed = step.mode === 'ur' ? audioSpeed.urdu : audioSpeed.quran;
+              const modeLabel = step.mode === 'ur' ? 'Urdu' : 'Arabic';
+              status.textContent = `Preview: ${step.item.ref}${grpTag} (${modeLabel} ${speed.toFixed(2)}x${isGaplessTrimEnabled() ? ' • Gapless' : ''})`;
 
-              if (!noTr && curData.urBuf) {
-                await waitUntilAudioTime(ctx, urStart, sessionId);
-                if (sessionId !== previewSessionId) return;
-                previewMode = 'ur';
-                drawStage(performance.now() / 1000);
-                status.textContent = `Preview: ${list[i].ref} (Urdu ${audioSpeed.urdu.toFixed(2)}x${isGaplessTrimEnabled() ? ' • Gapless' : ''})`;
-              }
-
-              // Prefetch next ayah before current finishes for zero gap
               const nextData = nextPrep ? await nextPrep : null;
               if (sessionId !== previewSessionId) return;
               await waitUntilAudioTime(ctx, nextStart - 0.06, sessionId);
               if (sessionId !== previewSessionId) return;
               if (nextData) curData = nextData;
-              else if (i + 1 < list.length) {
-                curData = await loadPreviewItemBuffers(ctx, list[i + 1], noTr, enhanceUr);
-              }
+              else if (nextStep) curData = await getItemData(nextStep.item);
             }
 
             await waitUntilAudioTime(ctx, nextStart, sessionId);
@@ -2870,31 +2985,37 @@
         }
 
         if (!useWebAudio) {
-          for (let i = 0; i < list.length; i++) {
+          let lastClipItem = null;
+          for (let s = 0; s < steps.length; s++) {
             if (sessionId !== previewSessionId) return;
-            updatePreviewClip(list[i], i, list, seqStart, sessionId);
-            if (sessionId !== previewSessionId) return;
-            previewItem = list[i]; previewIndex = Math.max(0, ayahsData.indexOf(list[i])); previewMode = 'ar'; drawStage(performance.now() / 1000);
-            status.textContent = `Preview: ${list[i].ref} (Arabic ${audioSpeed.quran.toFixed(2)}x)`;
-
-            const nextArUrl = (!noTr ? null : list[i + 1]?.arUrl) || null;
-            const nextArChan = (!noTr ? null : (list[i + 1] ? 'ar' : null)) || null;
-            const urPrepPromise = !noTr ? previewTarjumaUrl(list[i]).catch(() => list[i].urUrl) : null;
-            await playUrl(list[i].arUrl, 'ar', sessionId, nextArUrl, nextArChan);
-            if (sessionId !== previewSessionId) return;
-
-            if (!noTr) {
-              await sleep(GAP_AR_UR * 1000, sessionId);
-              if (sessionId !== previewSessionId) return;
-              previewMode = 'ur'; drawStage(performance.now() / 1000);
-              status.textContent = `Preview: ${list[i].ref} (Urdu ${audioSpeed.urdu.toFixed(2)}x)`;
-              const urSource = await urPrepPromise;
-              if (sessionId !== previewSessionId) return;
-              const nextItemAr = list[i + 1]?.arUrl || null;
-              await playUrl(urSource, 'ur', sessionId, nextItemAr, nextItemAr ? 'ar' : null);
-              if (sessionId !== previewSessionId) return;
+            const step = steps[s];
+            const nextStep = steps[s + 1] || null;
+            if (step.item !== lastClipItem) {
+              updatePreviewClip(step.item, seqStart, sessionId);
+              lastClipItem = step.item;
             }
-            await sleep(GAP_NEXT_AYAH * 1000, sessionId);
+            if (sessionId !== previewSessionId) return;
+
+            previewItem = step.item;
+            previewIndex = Math.max(0, ayahsData.indexOf(step.item));
+            previewMode = step.mode;
+            drawStage(performance.now() / 1000);
+            const grpTag = step.groupLabel ? ` [${step.groupLabel}]` : '';
+            const speed = step.mode === 'ur' ? audioSpeed.urdu : audioSpeed.quran;
+            const modeLabel = step.mode === 'ur' ? 'Urdu' : 'Arabic';
+            status.textContent = `Preview: ${step.item.ref}${grpTag} (${modeLabel} ${speed.toFixed(2)}x)`;
+
+            const url = step.mode === 'ur'
+              ? await previewTarjumaUrl(step.item).catch(() => step.item.urUrl)
+              : step.item.arUrl;
+            if (sessionId !== previewSessionId) return;
+            const nextUrl = nextStep
+              ? (nextStep.mode === 'ur' ? nextStep.item.urUrl : nextStep.item.arUrl)
+              : null;
+            const nextChan = nextStep ? nextStep.mode : null;
+            await playUrl(url, step.mode, sessionId, nextUrl, nextChan);
+            if (sessionId !== previewSessionId) return;
+            await sleep((step.mode === 'ar' && !noTr ? GAP_AR_UR : GAP_NEXT_AYAH) * 1000, sessionId);
           }
         }
 
@@ -3287,21 +3408,29 @@
 
       const segments = []; let cursor = 0;
       try {
-        for (const item of playItems()) {
+        const itemsList = playItems();
+        const prepared = new Map();
+        for (const item of itemsList) {
           status.textContent = `Audio load, silence trim & speed: ${item.ref}...`;
           const rawAr = trimAudioSilence(await loadAudioBuffer(decodeCtx, item.arUrl), trimOptionsFor(noTr));
           const arBuf = stretchBufferPreservePitch(rawAr, audioSpeed.quran);
-          segments.push({ item, mode: 'ar', start: cursor, duration: arBuf.duration, buffer: arBuf });
-          cursor += arBuf.duration + (noTr ? GAP_NEXT_AYAH : GAP_AR_UR);
-
+          let urBuf = null;
           if (!noTr) {
             let rawUr = await loadAudioBuffer(decodeCtx, item.urUrl);
             if (enhanceUr) rawUr = await enhanceTarjuma(rawUr, speechRms(rawAr));
             rawUr = trimAudioSilence(rawUr, trimOptionsFor(noTr));
-            const urBuf = stretchBufferPreservePitch(rawUr, audioSpeed.urdu);
-            segments.push({ item, mode: 'ur', start: cursor, duration: urBuf.duration, buffer: urBuf });
-            cursor += urBuf.duration + GAP_NEXT_AYAH;
+            urBuf = stretchBufferPreservePitch(rawUr, audioSpeed.urdu);
           }
+          prepared.set(item, { arBuf, urBuf });
+        }
+
+        const steps = buildPlaybackSteps(itemsList, noTr);
+        for (const step of steps) {
+          const data = prepared.get(step.item);
+          const buf = step.mode === 'ur' ? data?.urBuf : data?.arBuf;
+          if (!buf) continue;
+          segments.push({ item: step.item, mode: step.mode, start: cursor, duration: buf.duration, buffer: buf });
+          cursor += buf.duration + (step.mode === 'ar' && !noTr ? GAP_AR_UR : GAP_NEXT_AYAH);
         }
       } catch (e) {
         decodeCtx.close().catch(() => {});
@@ -3314,10 +3443,13 @@
         cursor += OUTRO_DURATION;
       }
 
-      const spans = playItems().map(item => ({
-        start: segments.find(s => s.item === item).start,
-        ids: assignedClips(item)
-      }));
+      const spans = [];
+      for (const seg of segments) {
+        if (seg.mode === 'outro') continue;
+        const last = spans[spans.length - 1];
+        if (last && last.item === seg.item) continue;
+        spans.push({ item: seg.item, start: seg.start, ids: assignedClips(seg.item) });
+      }
       spans.forEach((sp, i) => { sp.end = i + 1 < spans.length ? spans[i + 1].start : cursor; });
 
       function clipAt(t) {
