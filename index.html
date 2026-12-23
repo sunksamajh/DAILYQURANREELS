@@ -373,6 +373,7 @@
 
       <div class="sliders-box">
         <div class="outro-title">Audio Mixer, Clarity EQ & Speed (Pitch Same Rahega)</div>
+        <div style="font-size:11px;color:#94a3b8;margin-bottom:8px;">* Preview volume max 100% hota hai; 100%–150% boost Export mein apply hota hai (soft limiter ke saath).</div>
         <div class="slider-row">
           <span>Quran Volume</span>
           <input type="range" id="quranVol" min="0" max="150" step="5" value="100" oninput="syncAudioMix()">
@@ -566,8 +567,8 @@
     let videoFormat = 'portrait';
     let savedLayouts = {};
     const OUTRO_DURATION = 5.0;
-    const GAP_AR_UR = 0.15;
-    const GAP_NEXT_AYAH = 0.2;
+    const GAP_AR_UR = 0.0;
+    const GAP_NEXT_AYAH = 0.0;
     const STORAGE_KEY = 'sunksamajh_reel_prefs_v8';
     const HISTORY_KEY = 'sunksamajh_generated_reels_v1';
     const CLOUD_CFG_KEY = 'sunksamajh_cloud_sync_v1';
@@ -616,16 +617,73 @@
     let tintedSurahCanvas = null;
     let tintedSurahColor = '';
     let activePreviewAudio = null;
+    let preloadedNextAudio = null;
     let previewSessionId = 0;
     let isPreviewPlaying = false;
     let previewSleepTimer = null;
     let previewSleepResolve = null;
     let surahMetaCache = {};
     let surahMetaTimer = null;
+    let lastSurahImgUrl = '';
+    let lastExportBlobUrl = '';
+
+    function escapeHtml(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function clearAyahsData() {
+      ayahsData.forEach(item => {
+        if (item && item.urEnhancedUrl) {
+          try { URL.revokeObjectURL(item.urEnhancedUrl); } catch {}
+          item.urEnhancedUrl = '';
+        }
+      });
+      if (bismItem && bismItem.urEnhancedUrl) {
+        try { URL.revokeObjectURL(bismItem.urEnhancedUrl); } catch {}
+        bismItem.urEnhancedUrl = '';
+      }
+      ayahsData = [];
+      bismItem = null;
+      previewItem = null;
+    }
+
+    function fillStrokeRoundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      if (typeof ctx.roundRect === 'function') {
+        ctx.roundRect(x, y, w, h, r);
+      } else {
+        const rad = Math.min(r, w / 2, h / 2);
+        ctx.moveTo(x + rad, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rad);
+        ctx.arcTo(x + w, y + h, x, y + h, rad);
+        ctx.arcTo(x, y + h, x, y, rad);
+        ctx.arcTo(x, y, x + w, y, rad);
+        ctx.closePath();
+      }
+      ctx.fill();
+      ctx.stroke();
+    }
 
     const layout = { surahY: 225, refY: 415, arabicY: 620, urduY: 1060, fontScale: 1, surahScale: 1 };
     const audioMix = { quran: 1.0, urdu: 1.2, bg: 0.0 };
     const audioSpeed = { quran: 1.0, urdu: 1.0 };
+
+    function getCachedBgVideo(clip) {
+      if (!clip._videoEl) {
+        const v = document.createElement('video');
+        v.src = clip.url;
+        v.loop = true;
+        v.playsInline = true;
+        v.preload = 'auto';
+        clip._videoEl = v;
+      }
+      return clip._videoEl;
+    }
 
     function setCloudStatus(msg, isError = false) {
       const el = document.getElementById('cloudStatus');
@@ -764,7 +822,7 @@
       const matches = findDuplicateReels(surah, fromA, toA, noTr);
       if (matches.length) {
         const latest = matches[0];
-        box.innerHTML = `⚠️ <strong>Duplicate Alert:</strong> Surah ${surah} (${fromA}-${toA}) ki reel pehle <strong>${matches.length}</strong> baar ban chuki hai (aakhri baar: ${latest.createdAt} • ${latest.presetLabel}).`;
+        box.innerHTML = `⚠️ <strong>Duplicate Alert:</strong> Surah ${escapeHtml(surah)} (${escapeHtml(fromA)}-${escapeHtml(toA)}) ki reel pehle <strong>${matches.length}</strong> baar ban chuki hai (aakhri baar: ${escapeHtml(latest.createdAt)} • ${escapeHtml(latest.presetLabel)}).`;
         box.classList.add('show');
       } else {
         box.classList.remove('show');
@@ -850,16 +908,24 @@
       list.innerHTML = filtered.map(r => `
         <div class="history-item">
           <div>
-            <div class="history-main">Surah ${r.surah}${r.surahName ? ` (${r.surahName})` : ''} • Ayah ${r.fromAyah}–${r.toAyah}</div>
-            <div class="history-meta">${r.withoutTranslation ? 'Sirf Tilawat' : 'Tilawat + Tarjuma'} • ${r.presetLabel} • ${r.durationText} • ${r.sizeText} • ${r.createdAt}</div>
+            <div class="history-main">Surah ${escapeHtml(r.surah)}${r.surahName ? ` (${escapeHtml(r.surahName)})` : ''} • Ayah ${escapeHtml(r.fromAyah)}–${escapeHtml(r.toAyah)}</div>
+            <div class="history-meta">${r.withoutTranslation ? 'Sirf Tilawat' : 'Tilawat + Tarjuma'} • ${escapeHtml(r.presetLabel)} • ${escapeHtml(r.durationText)} • ${escapeHtml(r.sizeText)} • ${escapeHtml(r.createdAt)}</div>
           </div>
           <div class="history-btns">
-            <button type="button" class="btn-muted btn-mini" onclick="applyHistoryRange('${r.id}')">Load</button>
-            <button type="button" class="btn-muted btn-mini" onclick="deleteHistoryItem('${r.id}')">✕</button>
+            <button type="button" class="btn-muted btn-mini" data-history-action="load" data-id="${escapeHtml(r.id)}">Load</button>
+            <button type="button" class="btn-muted btn-mini" data-history-action="delete" data-id="${escapeHtml(r.id)}">✕</button>
           </div>
         </div>
       `).join('');
     }
+
+    document.getElementById('historyList').addEventListener('click', e => {
+      const btn = e.target.closest('button[data-history-action]');
+      if (!btn) return;
+      const id = btn.dataset.id;
+      if (btn.dataset.historyAction === 'load') applyHistoryRange(id);
+      else if (btn.dataset.historyAction === 'delete') deleteHistoryItem(id);
+    });
 
     function setPreviewButtonState(playing) {
       const btn = document.getElementById('playBtn');
@@ -902,6 +968,14 @@
           aud.removeAttribute('src');
           aud.load();
         } catch {}
+      }
+
+      if (preloadedNextAudio) {
+        try {
+          preloadedNextAudio.pause();
+          preloadedNextAudio.removeAttribute('src');
+        } catch {}
+        preloadedNextAudio = null;
       }
 
       setPreviewButtonState(false);
@@ -981,12 +1055,27 @@
           }
           const meta = surahMetaCache[s];
           if (meta) {
+            const fromAyahEl = document.getElementById('fromAyah');
             surahLabel.textContent = `Surah (${meta.count} Ayat)`;
+            fromAyahEl.max = meta.count;
             toAyahEl.max = meta.count;
             toAyahLabel.textContent = `To Ayah (max ${meta.count})`;
-            if (parseInt(toAyahEl.value, 10) > meta.count) {
+            const curFrom = parseInt(fromAyahEl.value, 10);
+            const curTo = parseInt(toAyahEl.value, 10);
+            if (isNaN(curFrom) || curFrom < 1) {
+              fromAyahEl.value = 1;
+            } else if (curFrom > meta.count) {
+              fromAyahEl.value = meta.count;
+            }
+            if (isNaN(curTo) || curTo < 1) {
+              toAyahEl.value = 1;
+            } else if (curTo > meta.count) {
               toAyahEl.value = meta.count;
             }
+            if (parseInt(fromAyahEl.value, 10) > parseInt(toAyahEl.value, 10)) {
+              toAyahEl.value = fromAyahEl.value;
+            }
+            checkDuplicateRange();
           }
         } catch {}
       }, 220);
@@ -1036,54 +1125,10 @@
       return `${mins}:${String(rem).padStart(2, '0')}`;
     }
 
-    // Sirf tilawat mein ayaat ke beech waqfa na hone ke barabar
-    function gapNext() { return isWithoutTranslation() ? 0.05 : GAP_NEXT_AYAH; }
-
-    // Audio file ke shuru aur aakhir ki khamoshi kaat dein (60ms chhor kar)
-    function trimSilence(buffer, level = 0.004) {
-      const d = buffer.getChannelData(0), sr = buffer.sampleRate;
-      let a = 0, b = d.length - 1;
-      while (a < b && Math.abs(d[a]) < level) a++;
-      while (b > a && Math.abs(d[b]) < level) b--;
-      const pad = Math.round(sr * 0.06);
-      a = Math.max(0, a - pad); b = Math.min(d.length - 1, b + pad);
-      if (b - a < sr * 0.2) return buffer;
-      const out = new AudioBuffer({ length: b - a + 1, numberOfChannels: buffer.numberOfChannels, sampleRate: sr });
-      for (let ch = 0; ch < buffer.numberOfChannels; ch++) out.getChannelData(ch).set(buffer.getChannelData(ch).subarray(a, b + 1));
-      return out;
-    }
-
-    // Preview se pehle saari audio tayyar karein taake beech mein load ka waqfa na aaye
-    async function prepareAudio(list, noTr, sessionId) {
-      const enhance = document.getElementById('urduClarityEq').checked;
-      const ctx = new (window.AudioContext || window.webkitAudioContext)();
-      try {
-        for (let i = 0; i < list.length; i++) {
-          if (sessionId !== previewSessionId) return;
-          const item = list[i];
-          const needUr = !noTr && (!item.urTrimUrl || item.urEnhanced !== enhance);
-          if (item.arTrimUrl && !needUr) continue;
-          document.getElementById('status').textContent = `Audio tayyar ho rahi hai... ${i + 1}/${list.length}`;
-          try {
-            const rawAr = await loadAudioBuffer(ctx, item.arUrl);
-            if (!item.arTrimUrl) item.arTrimUrl = URL.createObjectURL(wavBlob(trimSilence(rawAr)));
-            if (needUr) {
-              let ur = await loadAudioBuffer(ctx, item.urUrl);
-              if (enhance) ur = await enhanceTarjuma(ur, speechRms(rawAr));
-              item.urTrimUrl = URL.createObjectURL(wavBlob(trimSilence(ur, 0.012)));
-              item.urEnhanced = enhance;
-            }
-          } catch {}
-        }
-      } finally {
-        ctx.close().catch(() => {});
-      }
-    }
-
     function computeAyahDuration(item) {
       const ar = (item.arDur || 0) / (audioSpeed.quran || 1);
       if (isWithoutTranslation()) {
-        return ar + gapNext();
+        return ar + GAP_NEXT_AYAH;
       }
       const ur = (item.urDur || 0) / (audioSpeed.urdu || 1);
       return ar + ur + GAP_AR_UR + GAP_NEXT_AYAH;
@@ -1104,8 +1149,8 @@
           : `${formatTime(computeAyahDuration(item))} (AR ${arEff} + UR ${urEff})`;
         const card = document.createElement('div');
         card.className = 'ayah-card'; card.style.cursor = 'pointer';
-        const urHtml = noTr ? '' : `<div class="urdu-text">${item.urText}</div>`;
-        card.innerHTML = `<div class="ayah-head"><div class="ayah-title">${item.ref}</div><div class="ayah-dur">⏱ ${durLabel}</div></div><div class="arabic-text">${item.arText}</div>${urHtml}`;
+        const urHtml = noTr ? '' : `<div class="urdu-text">${escapeHtml(item.urText)}</div>`;
+        card.innerHTML = `<div class="ayah-head"><div class="ayah-title">${escapeHtml(item.ref)}</div><div class="ayah-dur">⏱ ${escapeHtml(durLabel)}</div></div><div class="arabic-text">${escapeHtml(item.arText)}</div>${urHtml}`;
         card.onclick = () => {
           stageView = 'ayah'; previewIndex = idx; previewItem = null;
           const first = assignedClips(item)[0];
@@ -1165,9 +1210,9 @@
       audioMix.quran = q / 100;
       audioMix.urdu = u / 100;
       audioMix.bg = b / 100;
-      document.getElementById('quranVolVal').textContent = `${q}%`;
-      document.getElementById('urduVolVal').textContent = `${u}%`;
-      document.getElementById('bgVolVal').textContent = `${b}%`;
+      document.getElementById('quranVolVal').textContent = q > 100 ? `${q}%*` : `${q}%`;
+      document.getElementById('urduVolVal').textContent = u > 100 ? `${u}%*` : `${u}%`;
+      document.getElementById('bgVolVal').textContent = b > 100 ? `${b}%*` : `${b}%`;
 
       if (bgVideoEl) {
         bgVideoEl.muted = audioMix.bg <= 0.001;
@@ -1239,7 +1284,6 @@
 
     const AYAH_COUNTS = [7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
 
-    // Sab se aakhri export (id mein waqt hota hai); warna seeded record mein sab se aagay wala
     function lastReel() {
       const time = r => Number(String(r.id).split('_')[0]) || 0;
       return [...reelHistory].sort((a, b) =>
@@ -1271,7 +1315,7 @@
       const from = parseInt(document.getElementById('fromAyah').value, 10);
       const to = parseInt(document.getElementById('toAyah').value, 10);
       const name = SURAH_NAMES[surah - 1];
-      if (!name || !from || !to || from > to || to > AYAH_COUNTS[surah - 1]) return '';
+      if (!name || isNaN(from) || isNaN(to) || from < 1 || to < 1 || from > to || to > AYAH_COUNTS[surah - 1]) return '';
       const ayat = from === to ? `Ayah ${from}` : `Ayat ${from}-${to}`;
       const noTr = isWithoutTranslation();
       return [
@@ -1323,7 +1367,7 @@
 
     function onReciterChange() {
       stopPreview('');
-      ayahsData = [];
+      clearAyahsData();
       document.getElementById('results').innerHTML = '';
       document.getElementById('captionBox').style.display = 'none';
       document.getElementById('playBtn').disabled = true;
@@ -1387,7 +1431,6 @@
     }
 
     let durationRun = 0;
-    // Target duration ke mutabiq "To Ayah" khud set karein
     async function applyDuration() {
       const run = ++durationRun;
       const target = Number(document.getElementById('targetMin').value) * 60;
@@ -1400,6 +1443,14 @@
       const noTr = isWithoutTranslation();
       const reciter = currentReciter();
       let total = document.getElementById('outroEnabled').checked ? OUTRO_DURATION : 0;
+      if (document.getElementById('withBismillah').checked && surah !== 9 && !(surah === 1 && from === 1)) {
+        const bArDur = await probeAudioDuration(`https://everyayah.com/data/${reciter.folder}/001001.mp3`);
+        const bUrDur = noTr ? 0 : await probeAudioDuration('https://everyayah.com/data/translations/urdu_shamshad_ali_khan_46kbps/001001.mp3');
+        if (run !== durationRun) return false;
+        if (bArDur && (noTr || bUrDur)) {
+          total += computeAyahDuration({ arDur: bArDur, urDur: bUrDur });
+        }
+      }
       let to = from;
       for (let a = from; a <= count; a++) {
         status.textContent = `Duration ke mutabiq aayaat gin raha hoon... ${surah}:${a}`;
@@ -1420,7 +1471,6 @@
       return true;
     }
 
-    // BG videos browser mein save (IndexedDB)
     function clipStore(mode, action) {
       return new Promise((resolve, reject) => {
         const open = indexedDB.open('sunksamajh_bg_clips', 1);
@@ -1482,7 +1532,6 @@
       setSimpleMode(mode === 'simple');
     }
 
-    // Agli aayaat load karein aur aakhri chuni hui quality mein export karein
     async function todayReel() {
       const btn = document.getElementById('todayBtn');
       const genBtn = document.getElementById('genBtn');
@@ -1490,7 +1539,7 @@
       btn.disabled = genBtn.disabled = true;
       try {
         stopPreview('');
-        ayahsData = [];
+        clearAyahsData();
         await loadNextReel();
         if (!ayahsData.length) return;
         const first = ayahsData[0], last = ayahsData[ayahsData.length - 1];
@@ -1506,6 +1555,22 @@
 
     const PIX_KEY = 'sunksamajh_pixabay_key_v1';
     const PIX_CACHE = 'sunksamajh_pixabay_cache_v1';
+    const pixMemCache = new Map();
+
+    function slimPixHit(h) {
+      return {
+        id: h.id,
+        duration: h.duration,
+        user: h.user,
+        tags: h.tags,
+        pageURL: h.pageURL,
+        videos: {
+          tiny: h.videos?.tiny ? { thumbnail: h.videos.tiny.thumbnail } : undefined,
+          small: h.videos?.small ? { url: h.videos.small.url, width: h.videos.small.width, height: h.videos.small.height, thumbnail: h.videos.small.thumbnail } : undefined,
+          medium: h.videos?.medium ? { url: h.videos.medium.url, width: h.videos.medium.width, height: h.videos.medium.height, thumbnail: h.videos.medium.thumbnail } : undefined
+        }
+      };
+    }
 
     function savePixKey() {
       try { localStorage.setItem(PIX_KEY, document.getElementById('pixKey').value.trim()); } catch {}
@@ -1513,7 +1578,10 @@
 
     function initPixabay() {
       let key = '';
-      try { key = localStorage.getItem(PIX_KEY) || ''; } catch {}
+      try {
+        localStorage.removeItem(PIX_CACHE);
+        key = localStorage.getItem(PIX_KEY) || '';
+      } catch {}
       document.getElementById('pixKey').value = key;
       document.getElementById('pixKeyBox').open = !key;
     }
@@ -1528,26 +1596,35 @@
       list.innerHTML = '';
       status.textContent = 'Search ho rahi hai...';
 
-      // Pixabay ki shart: results 24 ghante cache karein
-      let cache = {};
-      try { cache = JSON.parse(localStorage.getItem(PIX_CACHE)) || {}; } catch {}
-      for (const k of Object.keys(cache)) if (Date.now() - cache[k].at > 86400000) delete cache[k];
-
-      let hits = cache[q]?.hits;
-      if (!hits) {
-        try {
-          const res = await fetch(`https://pixabay.com/api/videos/?key=${encodeURIComponent(key)}&q=${encodeURIComponent(q)}&per_page=30&safesearch=true`);
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          hits = (await res.json()).hits || [];
-          cache[q] = { at: Date.now(), hits };
-          try { localStorage.setItem(PIX_CACHE, JSON.stringify(cache)); } catch {}
-        } catch (err) {
-          status.textContent = `Search nahi hui (${err.message}). API key aur internet check karein.`;
-          return;
+      let hits = null;
+      const mem = pixMemCache.get(q);
+      if (mem && Date.now() - mem.at <= 86400000) {
+        hits = mem.hits;
+      } else {
+        let cache = {};
+        try { cache = JSON.parse(sessionStorage.getItem(PIX_CACHE)) || {}; } catch {}
+        for (const k of Object.keys(cache)) if (Date.now() - cache[k].at > 86400000) delete cache[k];
+        if (cache[q]?.hits) {
+          hits = cache[q].hits;
+          pixMemCache.set(q, cache[q]);
+        } else {
+          try {
+            const res = await fetch(`https://pixabay.com/api/videos/?key=${encodeURIComponent(key)}&q=${encodeURIComponent(q)}&per_page=30&safesearch=true`);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            hits = ((await res.json()).hits || []).map(slimPixHit);
+            const entry = { at: Date.now(), hits };
+            pixMemCache.set(q, entry);
+            const keys = Object.keys(cache);
+            if (keys.length >= 8) delete cache[keys[0]];
+            cache[q] = entry;
+            try { sessionStorage.setItem(PIX_CACHE, JSON.stringify(cache)); } catch {}
+          } catch (err) {
+            status.textContent = `Search nahi hui (${err.message}). API key aur internet check karein.`;
+            return;
+          }
         }
       }
 
-      // Format ke mutabiq vertical / horizontal clips pehle
       const wantTall = videoFormat === 'portrait';
       const isTall = h => (h.videos.medium?.height || 0) > (h.videos.medium?.width || 0);
       const sorted = [...hits].sort((a, b) => Number(isTall(b) === wantTall) - Number(isTall(a) === wantTall));
@@ -1637,16 +1714,16 @@
         if (!raw) return;
         const p = JSON.parse(raw);
         if (p.pinUrl) document.getElementById('pinUrlInput').value = p.pinUrl;
-        if (p.fatherName && p.fatherName.trim()) {
+        if (p.fatherName !== undefined) {
           document.getElementById('fatherName').value = p.fatherName.trim() === 'Haji Muhammad Younus'
             ? DEFAULT_FATHER_NAME
             : p.fatherName;
         }
-        if (p.watermark) document.getElementById('watermarkText').value = p.watermark;
-        if (p.tiktok) document.getElementById('socialTiktok').value = p.tiktok;
-        if (p.facebook) document.getElementById('socialFacebook').value = p.facebook;
-        if (p.instagram) document.getElementById('socialInstagram').value = p.instagram;
-        if (p.youtube) document.getElementById('socialYoutube').value = p.youtube;
+        if (p.watermark !== undefined) document.getElementById('watermarkText').value = p.watermark;
+        if (p.tiktok !== undefined) document.getElementById('socialTiktok').value = p.tiktok;
+        if (p.facebook !== undefined) document.getElementById('socialFacebook').value = p.facebook;
+        if (p.instagram !== undefined) document.getElementById('socialInstagram').value = p.instagram;
+        if (p.youtube !== undefined) document.getElementById('socialYoutube').value = p.youtube;
         if (p.clipRotateSec) document.getElementById('clipRotateSec').value = p.clipRotateSec;
         if (p.quranVol !== undefined) document.getElementById('quranVol').value = p.quranVol;
         if (p.urduVol !== undefined) document.getElementById('urduVol').value = (!p.enhanceV1 && String(p.urduVol) === '120') ? 100 : p.urduVol;
@@ -1787,19 +1864,23 @@
         updateChipsAndLabels(); drawStage();
       });
       chip.addEventListener('pointerup', () => { activeDrag = null; savePrefs(); });
+      chip.addEventListener('pointercancel', () => { activeDrag = null; savePrefs(); });
     });
+    window.addEventListener('resize', updateChipsAndLabels);
 
     async function selectBgClip(idx) {
       if (idx < 0 || idx >= bgClips.length) return;
+      if (idx === activeClipIdx && bgVideoEl && !bgVideoEl.paused) return;
       activeClipIdx = idx;
       const clip = bgClips[idx];
-      if (bgVideoEl) { bgVideoEl.pause(); }
-      bgVideoEl = document.createElement('video');
-      bgVideoEl.src = clip.url;
-      bgVideoEl.loop = true;
-      bgVideoEl.playsInline = true;
+      const nextVid = getCachedBgVideo(clip);
+      if (bgVideoEl && bgVideoEl !== nextVid) bgVideoEl.pause();
+      bgVideoEl = nextVid;
       bgVideoEl.muted = audioMix.bg <= 0.001;
       bgVideoEl.volume = Math.min(1, audioMix.bg);
+      if (bgVideoEl.readyState < 2) {
+        await new Promise(r => { bgVideoEl.onloadeddata = r; setTimeout(r, 800); });
+      }
       await bgVideoEl.play().catch(() => {});
       renderClipStrip();
       updateTotalDurationBanner();
@@ -1847,8 +1928,24 @@
 
     function removeBgClip(idx) {
       const removed = bgClips.splice(idx, 1)[0];
+      if (removed && removed._videoEl) {
+        try { removed._videoEl.pause(); removed._videoEl.removeAttribute('src'); } catch {}
+      }
       if (removed && removed.url) URL.revokeObjectURL(removed.url);
-      if (removed) clipStore('readwrite', st => st.delete(removed.id)).catch(() => {});
+      if (removed) {
+        clipStore('readwrite', st => st.delete(removed.id)).catch(() => {});
+        let changed = false;
+        for (const k of Object.keys(ayahClips)) {
+          const next = ayahClips[k].filter(id => id !== removed.id);
+          if (next.length !== ayahClips[k].length) {
+            changed = true;
+            if (next.length) ayahClips[k] = next; else delete ayahClips[k];
+          }
+        }
+        if (changed) {
+          try { localStorage.setItem(AYAH_CLIPS_KEY, JSON.stringify(ayahClips)); } catch {}
+        }
+      }
       if (!bgClips.length) {
         activeClipIdx = -1;
         if (bgVideoEl) { bgVideoEl.pause(); bgVideoEl = null; }
@@ -1868,7 +1965,6 @@
     let ayahClips = {};
     try { ayahClips = JSON.parse(localStorage.getItem(AYAH_CLIPS_KEY)) || {}; } catch {}
 
-    // Is ayat ke liye chuni hui videos (chunne ki tarteeb mein) ke index
     function assignedClips(item) {
       if (item.bismillah) item = ayahsData[0];
       return (ayahClips[`${item.surah}:${item.ayah}`] || [])
@@ -1962,7 +2058,12 @@
         const pill = document.createElement('button');
         pill.type = 'button'; pill.className = `clip-pill ${i === activeClipIdx ? 'active' : ''}`;
         const rawTxt = c.actualDur > 0 ? formatTime(c.actualDur) : '--:--';
-        pill.innerHTML = `<span>${i + 1}. ${c.name.slice(0, 14)}</span><span class="clip-badge">Video: ${rawTxt} | Use: ${c.playDur}s</span>`;
+        const nameSpan = document.createElement('span');
+        nameSpan.textContent = `${i + 1}. ${c.name.slice(0, 14)}`;
+        const badgeSpan = document.createElement('span');
+        badgeSpan.className = 'clip-badge';
+        badgeSpan.textContent = `Video: ${rawTxt} | Use: ${c.playDur}s`;
+        pill.append(nameSpan, badgeSpan);
         pill.onclick = () => selectBgClip(i);
         pillsRow.appendChild(pill);
       });
@@ -2050,6 +2151,7 @@
           customDur: false
         };
         bgClips.push(clip);
+        getCachedBgVideo(clip);
         await saveClip(clip);
       }
 
@@ -2064,10 +2166,12 @@
 
     document.getElementById('surahImgInput').addEventListener('change', e => {
       const f = e.target.files[0]; if (!f) return;
+      if (lastSurahImgUrl) { try { URL.revokeObjectURL(lastSurahImgUrl); } catch {} }
+      lastSurahImgUrl = URL.createObjectURL(f);
       tintedSurahCanvas = null;
       tintedSurahColor = '';
       surahImgEl = new Image();
-      surahImgEl.src = URL.createObjectURL(f);
+      surahImgEl.src = lastSurahImgUrl;
       surahImgEl.onload = () => {
         if (document.getElementById('refAutoPos').checked) {
           layout.refY = computeAutoRefY();
@@ -2198,7 +2302,7 @@
       let sy = 1205;
       for (const it of items) {
         ctx.fillStyle = 'rgba(15,23,42,0.72)'; ctx.strokeStyle = 'rgba(251,191,36,0.28)'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.roundRect(210, sy - 38, 660, 66, 16); ctx.fill(); ctx.stroke();
+        fillStrokeRoundRect(ctx, 210, sy - 38, 660, 66, 16);
 
         const img = logoImgs[it.key];
         if (img && img.complete && img.naturalWidth) ctx.drawImage(img, 245, sy - 25, 42, 42);
@@ -2273,7 +2377,6 @@
       ctx.globalAlpha = fadeIn * (glowEnabled ? (isAr || noTr ? 1 : 0.55) : 1);
       let y = noTr ? Math.max(layout.arabicY, W > H ? 500 : 740) : layout.arabicY;
       const arBottom = noTr ? H - 200 : layout.urduY - 60;
-      // Lambi ayah ho to font chhota karein taake Urdu par na charhe
       let arFit = arScale, arLines;
       ctx.direction = 'rtl';
       for (;;) {
@@ -2344,13 +2447,11 @@
     let bismItem = null;
     let previewItem = null;
 
-    // Reel mein chalne wali list: pehle Bismillah, phir chuni hui ayaat
     function playItems() {
       const on = document.getElementById('withBismillah').checked;
       return on && bismItem && ayahsData.length ? [bismItem, ...ayahsData] : ayahsData;
     }
 
-    // At-Tawbah mein Bismillah nahi; Fatiha 1 khud Bismillah hai
     async function buildBismillah(surah, fromA, reciter, noTr) {
       if (surah === 9 || (surah === 1 && fromA === 1)) return null;
       const arUrl = `https://everyayah.com/data/${reciter.folder}/001001.mp3`;
@@ -2376,8 +2477,11 @@
       const status = document.getElementById('status');
       const noTr = isWithoutTranslation();
 
-      ayahsData = []; bismItem = null; previewItem = null; document.getElementById('results').innerHTML = '';
-      if (isNaN(surah) || isNaN(fromA) || isNaN(toA) || fromA > toA) { status.textContent = 'Sahi Surah aur Ayah numbers daalein.'; return; }
+      clearAyahsData(); document.getElementById('results').innerHTML = '';
+      if (isNaN(surah) || surah < 1 || surah > 114 || isNaN(fromA) || fromA < 1 || isNaN(toA) || toA < 1 || fromA > toA || toA > AYAH_COUNTS[surah - 1]) {
+        status.textContent = `Sahi Surah (1-114) aur Ayah numbers daalein${AYAH_COUNTS[surah - 1] ? ` (max ${AYAH_COUNTS[surah - 1]})` : ''}.`;
+        return;
+      }
       status.textContent = 'Ayat aur audio duration load ho rahi hai...';
       const sPad = pad3(surah);
       const reciter = currentReciter();
@@ -2392,7 +2496,6 @@
           const json = await res.json();
           if (json.code === 200) {
             arText = json.data[0].text; urText = json.data[1].text;
-            // Ayah 1 ke text se Bismillah hatayein (audio mein nahi hoti)
             if (a === 1 && surah !== 1 && surah !== 9) {
               const words = arText.trim().split(/\s+/);
               if (words.length > 4 && words[0].normalize('NFD').replace(/[^\u0621-\u064A]/g, '') === 'بسم') arText = words.slice(4).join(' ');
@@ -2404,7 +2507,7 @@
         const arDur = await probeAudioDuration(arUrl);
         const urDur = noTr ? 0 : await probeAudioDuration(urUrl);
         if (!arText || !arDur || (!noTr && (!urText || !urDur))) {
-          ayahsData = [];
+          clearAyahsData();
           document.getElementById('playBtn').disabled = true;
           document.getElementById('renderBtn').disabled = true;
           status.textContent = `${surah}:${a} load nahi hui. Ayah number aur internet check kar ke dobara Load karein.`;
@@ -2414,16 +2517,20 @@
       }
 
       bismItem = await buildBismillah(surah, fromA, reciter, noTr);
+      const needsBism = document.getElementById('withBismillah').checked && surah !== 9 && !(surah === 1 && fromA === 1);
       renderAyahCards();
       updateTotalDurationBanner();
       checkDuplicateRange();
       stageView = 'ayah'; previewIndex = 0; drawStage();
-      status.textContent = `${ayahsData.length} ayat ready hain.`;
+      status.textContent = (needsBism && !bismItem)
+        ? `${ayahsData.length} ayat ready hain (Warning: Bismillah audio load nahi hui).`
+        : `${ayahsData.length} ayat ready hain.`;
       document.getElementById('playBtn').disabled = false;
       document.getElementById('renderBtn').disabled = false;
     }
 
     function sleep(ms, sessionId = previewSessionId) {
+      if (ms <= 0) return Promise.resolve();
       return new Promise(resolve => {
         if (sessionId !== previewSessionId) { resolve(); return; }
         previewSleepResolve = () => {
@@ -2438,14 +2545,35 @@
       });
     }
 
-    function playUrl(url, channel, sessionId) {
+    function preparePreloadedAudio(url, channel) {
+      const a = new Audio();
+      a.preload = 'auto';
+      a._channel = channel;
+      a._url = url;
+      a.src = url;
+      a.load();
+      return a;
+    }
+
+    function playUrl(url, channel, sessionId, nextUrl = null, nextChannel = null) {
       return new Promise(resolve => {
         if (sessionId !== previewSessionId) { resolve(); return; }
-        const a = new Audio(url);
+        let a;
+        if (preloadedNextAudio && preloadedNextAudio._url === url) {
+          a = preloadedNextAudio;
+          preloadedNextAudio = null;
+        } else {
+          a = new Audio(url);
+        }
         a._channel = channel;
         a.volume = Math.min(1, channel === 'ur' ? audioMix.urdu : audioMix.quran);
         applyPitchPreservingRate(a, channel === 'ur' ? audioSpeed.urdu : audioSpeed.quran);
         activePreviewAudio = a;
+
+        if (nextUrl && nextChannel) {
+          preloadedNextAudio = preparePreloadedAudio(nextUrl, nextChannel);
+        }
+
         const finish = () => {
           if (activePreviewAudio === a) activePreviewAudio = null;
           resolve();
@@ -2488,8 +2616,6 @@
       const noTr = isWithoutTranslation();
       const list = playItems();
       stageView = 'ayah';
-      await prepareAudio(list, noTr, sessionId);
-      if (sessionId !== previewSessionId) return;
       const seqStart = performance.now();
 
       try {
@@ -2497,7 +2623,7 @@
           if (sessionId !== previewSessionId) return;
           clearInterval(clipTimer);
           const chosen = assignedClips(list[i]);
-          if (chosen.length) {
+          if (chosen.length > 1) {
             const slotMs = computeAyahDuration(list[i]) * 1000 / chosen.length;
             const startedAt = performance.now();
             if (chosen[0] !== activeClipIdx) await selectBgClip(chosen[0]);
@@ -2505,7 +2631,9 @@
               if (sessionId !== previewSessionId) { clearInterval(clipTimer); return; }
               const k = Math.min(chosen.length - 1, Math.floor((performance.now() - startedAt) / slotMs));
               if (chosen[k] !== activeClipIdx) selectBgClip(chosen[k]);
-            }, 200);
+            }, 250);
+          } else if (chosen.length === 1) {
+            if (chosen[0] !== activeClipIdx) await selectBgClip(chosen[0]);
           } else if (bgClips.length > 1 && activeClipIdx !== -1) {
             const elapsedSec = (performance.now() - seqStart) / 1000;
             const { idx } = resolveClipAtTime(elapsedSec, bgClips);
@@ -2514,7 +2642,11 @@
           if (sessionId !== previewSessionId) return;
           previewItem = list[i]; previewIndex = Math.max(0, ayahsData.indexOf(list[i])); previewMode = 'ar'; drawStage(performance.now() / 1000);
           status.textContent = `Preview: ${list[i].ref} (Arabic ${audioSpeed.quran.toFixed(2)}x)`;
-          await playUrl(list[i].arTrimUrl || list[i].arUrl, 'ar', sessionId);
+
+          const nextArUrl = (!noTr ? null : list[i + 1]?.arUrl) || null;
+          const nextArChan = (!noTr ? null : (list[i + 1] ? 'ar' : null)) || null;
+          const urPrepPromise = !noTr ? previewTarjumaUrl(list[i]).catch(() => list[i].urUrl) : null;
+          await playUrl(list[i].arUrl, 'ar', sessionId, nextArUrl, nextArChan);
           if (sessionId !== previewSessionId) return;
 
           if (!noTr) {
@@ -2522,10 +2654,13 @@
             if (sessionId !== previewSessionId) return;
             previewMode = 'ur'; drawStage(performance.now() / 1000);
             status.textContent = `Preview: ${list[i].ref} (Urdu ${audioSpeed.urdu.toFixed(2)}x)`;
-            await playUrl(list[i].urTrimUrl || list[i].urUrl, 'ur', sessionId);
+            const urSource = await urPrepPromise;
+            if (sessionId !== previewSessionId) return;
+            const nextItemAr = list[i + 1]?.arUrl || null;
+            await playUrl(urSource, 'ur', sessionId, nextItemAr, nextItemAr ? 'ar' : null);
             if (sessionId !== previewSessionId) return;
           }
-          await sleep(gapNext() * 1000, sessionId);
+          await sleep(GAP_NEXT_AYAH * 1000, sessionId);
         }
 
         if (sessionId !== previewSessionId) return;
@@ -2551,7 +2686,6 @@
       }
     }
 
-    // Sirf bolne wale hisson ki oonchai (khamoshi shamil nahi)
     function speechRms(buffer) {
       const d = buffer.getChannelData(0);
       let sum = 0, n = 0;
@@ -2559,7 +2693,6 @@
       return n ? Math.sqrt(sum / n) : 0;
     }
 
-    // Tarjuma: rumble saaf, awaz mein thori garmi aur wazahat, aur tilawat ke barabar volume
     async function enhanceTarjuma(buffer, targetRms) {
       const ctx = new OfflineAudioContext(buffer.numberOfChannels, buffer.length, buffer.sampleRate);
       const src = ctx.createBufferSource();
@@ -2585,7 +2718,6 @@
         const d = out.getChannelData(ch);
         for (let i = 0; i < d.length; i++) {
           const v = d[i] * gain, a = Math.abs(v);
-          // 0.8 se oopar narmi se dabayein taake awaz na phate
           d[i] = a <= 0.8 ? v : Math.sign(v) * (0.8 + 0.18 * Math.tanh((a - 0.8) / 0.18));
         }
       }
@@ -2603,6 +2735,22 @@
       text(36, 'data'); view.setUint32(40, data.length * 2, true);
       for (let i = 0; i < data.length; i++) view.setInt16(44 + i * 2, Math.max(-1, Math.min(1, data[i])) * 32767, true);
       return new Blob([view], { type: 'audio/wav' });
+    }
+
+    async function previewTarjumaUrl(item) {
+      if (!document.getElementById('urduClarityEq').checked) return item.urUrl;
+      if (item.urEnhancedUrl) return item.urEnhancedUrl;
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      try {
+        const ar = await loadAudioBuffer(ctx, item.arUrl);
+        const ur = await loadAudioBuffer(ctx, item.urUrl);
+        item.urEnhancedUrl = URL.createObjectURL(wavBlob(await enhanceTarjuma(ur, speechRms(ar))));
+        return item.urEnhancedUrl;
+      } catch {
+        return item.urUrl;
+      } finally {
+        ctx.close().catch(() => {});
+      }
     }
 
     async function loadAudioBuffer(ctx, url) {
@@ -2836,7 +2984,11 @@
         return false;
       }
 
+      if (lastExportBlobUrl) {
+        try { URL.revokeObjectURL(lastExportBlobUrl); } catch {}
+      }
       const url = URL.createObjectURL(blob);
+      lastExportBlobUrl = url;
       vid.src = url;
       vid.style.display = 'inline-block';
       dl.href = url;
@@ -2865,7 +3017,6 @@
       return true;
     }
 
-    // Gap mein pichla segment hi screen par rahe
     function segmentAt(segments, t) {
       let current = segments[0];
       for (const seg of segments) { if (seg.start > t) break; current = seg; }
@@ -2879,7 +3030,8 @@
       const noTr = isWithoutTranslation();
       const outroEnabled = document.getElementById('outroEnabled').checked;
       const enhanceUr = document.getElementById('urduClarityEq').checked;
-      const useVideos = bgClips.length > 0 && (activeClipIdx !== -1 || ayahsData.some(it => assignedClips(it).length));
+      const preferGradient = activeClipIdx === -1;
+      const useVideos = bgClips.length > 0 && (!preferGradient || ayahsData.some(it => assignedClips(it).length));
       const activeClipConfigs = useVideos ? bgClips.map(c => ({ ...c })) : [];
       renderBtn.disabled = true;
 
@@ -2902,16 +3054,15 @@
       try {
         for (const item of playItems()) {
           status.textContent = `Audio load & speed stretch: ${item.ref}...`;
-          let rawAr = await loadAudioBuffer(decodeCtx, item.arUrl);
-          rawAr = trimSilence(rawAr);
+          const rawAr = await loadAudioBuffer(decodeCtx, item.arUrl);
           const arBuf = stretchBufferPreservePitch(rawAr, audioSpeed.quran);
           segments.push({ item, mode: 'ar', start: cursor, duration: arBuf.duration, buffer: arBuf });
-          cursor += arBuf.duration + (noTr ? gapNext() : GAP_AR_UR);
+          cursor += arBuf.duration + (noTr ? GAP_NEXT_AYAH : GAP_AR_UR);
 
           if (!noTr) {
             let rawUr = await loadAudioBuffer(decodeCtx, item.urUrl);
             if (enhanceUr) rawUr = await enhanceTarjuma(rawUr, speechRms(rawAr));
-            const urBuf = stretchBufferPreservePitch(trimSilence(rawUr, 0.012), audioSpeed.urdu);
+            const urBuf = stretchBufferPreservePitch(rawUr, audioSpeed.urdu);
             segments.push({ item, mode: 'ur', start: cursor, duration: urBuf.duration, buffer: urBuf });
             cursor += urBuf.duration + GAP_NEXT_AYAH;
           }
@@ -2927,7 +3078,6 @@
         cursor += OUTRO_DURATION;
       }
 
-      // Har ayat ka waqt aur us ki chuni hui videos (outro par aakhri ayat wali)
       const spans = playItems().map(item => ({
         start: segments.find(s => s.item === item).start,
         ids: assignedClips(item)
@@ -2937,14 +3087,23 @@
       function clipAt(t) {
         const n = spans.findIndex(sp => t < sp.end);
         const sp = spans[n < 0 ? spans.length - 1 : n];
-        if (!sp.ids.length) return resolveClipAtTime(t, activeClipConfigs);
+        if (!sp.ids.length) {
+          if (preferGradient) {
+            return { idx: -1, nextIdx: -1, posInSlot: Math.max(0, t - sp.start), slotDur: Math.max(0.1, sp.end - sp.start) };
+          }
+          return resolveClipAtTime(t, activeClipConfigs);
+        }
         const slotDur = (sp.end - sp.start) / sp.ids.length;
         const k = Math.max(0, Math.min(sp.ids.length - 1, Math.floor((t - sp.start) / slotDur)));
         const idx = sp.ids[k];
         let nextIdx = sp.ids[k + 1];
         if (nextIdx === undefined) {
           const after = n >= 0 ? spans[n + 1] : null;
-          nextIdx = after ? (after.ids[0] ?? resolveClipAtTime(after.start, activeClipConfigs).idx) : idx;
+          if (after) {
+            nextIdx = after.ids[0] ?? (preferGradient ? -1 : resolveClipAtTime(after.start, activeClipConfigs).idx);
+          } else {
+            nextIdx = idx;
+          }
         }
         return { idx, nextIdx, posInSlot: Math.max(0, t - sp.start - k * slotDur), slotDur };
       }
@@ -2978,11 +3137,11 @@
           const { idx, nextIdx, posInSlot, slotDur } = clipAt(elapsed);
           const blendWindow = Math.min(0.45, slotDur * 0.25);
 
-          const curVid = exportVideos[idx];
+          const curVid = idx >= 0 ? exportVideos[idx] : null;
           if (curVid && curVid.readyState >= 2) drawVideoCover(ctx, curVid);
           else drawGradientBg(ctx);
 
-          if (exportVideos.length > 1 && nextIdx !== idx && posInSlot > slotDur - blendWindow) {
+          if (exportVideos.length > 1 && nextIdx !== idx && nextIdx >= 0 && posInSlot > slotDur - blendWindow) {
             const nxtVid = exportVideos[nextIdx];
             if (nxtVid && nxtVid.readyState >= 2) {
               const alpha = Math.min(1, (posInSlot - (slotDur - blendWindow)) / blendWindow);
@@ -3028,11 +3187,20 @@
       }
 
       if (canUseWebCodecsMp4) {
+        let videoEncoder = null;
+        let audioEncoder = null;
         try {
           status.textContent = 'Audio master mix taiyar ho raha hai (48kHz Stereo AAC)...';
           const sampleRate = 48000;
           const totalSamples = Math.ceil((cursor + 0.1) * sampleRate);
           const offlineCtx = new OfflineAudioContext(2, totalSamples, sampleRate);
+          const limiter = offlineCtx.createDynamicsCompressor();
+          limiter.threshold.value = -1.5;
+          limiter.knee.value = 6;
+          limiter.ratio.value = 12;
+          limiter.attack.value = 0.003;
+          limiter.release.value = 0.08;
+          limiter.connect(offlineCtx.destination);
 
           for (const seg of segments) {
             if (!seg.buffer) continue;
@@ -3043,7 +3211,7 @@
             gain.gain.value = seg.mode === 'ur' ? audioMix.urdu : audioMix.quran;
 
             src.connect(gain);
-            gain.connect(offlineCtx.destination);
+            gain.connect(limiter);
             src.start(seg.start);
           }
 
@@ -3057,23 +3225,25 @@
             let bgCursor = 0;
             while (bgCursor < cursor) {
               const { idx, slotDur, posInSlot } = clipAt(bgCursor + 0.01);
-              const clip = bgClips[idx];
+              const clip = idx >= 0 ? bgClips[idx] : null;
               const playLen = Math.min(slotDur - posInSlot + 0.01, cursor - bgCursor);
-              if (clip && clip._audioBuf && playLen > 0.05) {
+              if (clip && clip._audioBuf && clip._audioBuf.duration > 0 && playLen > 0.05) {
                 const bSrc = offlineCtx.createBufferSource();
                 bSrc.buffer = clip._audioBuf;
                 bSrc.loop = true;
                 const bGain = offlineCtx.createGain();
                 bGain.gain.value = audioMix.bg;
                 bSrc.connect(bGain);
-                bGain.connect(offlineCtx.destination);
-                bSrc.start(bgCursor, 0, playLen);
+                bGain.connect(limiter);
+                const startOffset = ((posInSlot % clip._audioBuf.duration) + clip._audioBuf.duration) % clip._audioBuf.duration;
+                bSrc.start(bgCursor, startOffset, playLen);
               }
               bgCursor += Math.max(0.25, slotDur - posInSlot + 0.01);
             }
           }
 
           const renderedAudio = await offlineCtx.startRendering();
+          bgClips.forEach(c => { c._audioBuf = null; });
           await decodeCtx.close().catch(() => {});
 
           const muxer = new Mp4Muxer.Muxer({
@@ -3093,7 +3263,7 @@
           });
 
           let encoderError = null;
-          const videoEncoder = new VideoEncoder({
+          videoEncoder = new VideoEncoder({
             output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
             error: (e) => { encoderError = e; }
           });
@@ -3107,7 +3277,7 @@
             avc: { format: 'avc' }
           });
 
-          const audioEncoder = new AudioEncoder({
+          audioEncoder = new AudioEncoder({
             output: (chunk, meta) => muxer.addAudioChunk(chunk, meta),
             error: (e) => { encoderError = e; }
           });
@@ -3142,6 +3312,7 @@
           }
           await audioEncoder.flush();
           audioEncoder.close();
+          audioEncoder = null;
 
           const totalFrames = Math.ceil(cursor * outFps);
           const frameDurUs = Math.round(1_000_000 / outFps);
@@ -3153,9 +3324,9 @@
 
             if (exportVideos.length > 0) {
               const { idx, nextIdx, posInSlot, slotDur } = clipAt(elapsed);
-              await seekVideoToTime(exportVideos[idx], posInSlot);
+              if (idx >= 0) await seekVideoToTime(exportVideos[idx], posInSlot);
               const blendWindow = Math.min(0.45, slotDur * 0.25);
-              if (exportVideos.length > 1 && nextIdx !== idx && posInSlot > slotDur - blendWindow) {
+              if (exportVideos.length > 1 && nextIdx !== idx && nextIdx >= 0 && posInSlot > slotDur - blendWindow) {
                 await seekVideoToTime(exportVideos[nextIdx], posInSlot - (slotDur - blendWindow));
               }
             }
@@ -3184,7 +3355,8 @@
             if (f % Math.max(1, Math.round(outFps / 3)) === 0) {
               stageCtx.clearRect(0, 0, W, H);
               stageCtx.drawImage(masterCanvas, 0, 0);
-              const clipNum = exportVideos.length ? ` | Clip ${clipAt(elapsed).idx + 1}/${exportVideos.length}` : '';
+              const cIdx = exportVideos.length ? clipAt(elapsed).idx : -1;
+              const clipNum = exportVideos.length ? (cIdx >= 0 ? ` | Clip ${cIdx + 1}/${exportVideos.length}` : ' | Gradient') : '';
               status.textContent = `MP4 Encoding (${preset.badge} ${outFps}fps)... ${Math.min(100, Math.round((f / totalFrames) * 100))}%${clipNum}`;
               await new Promise(r => setTimeout(r, 0));
             }
@@ -3196,9 +3368,11 @@
 
           await videoEncoder.flush();
           videoEncoder.close();
+          videoEncoder = null;
           muxer.finalize();
 
           exportVideos.forEach(v => { v.pause(); v.removeAttribute('src'); v.load(); });
+          bgClips.forEach(c => { c._audioBuf = null; });
 
           const mp4Buffer = muxer.target.buffer;
           const blob = new Blob([mp4Buffer], { type: 'video/mp4' });
@@ -3213,6 +3387,9 @@
           renderBtn.disabled = false;
           return;
         } catch (err) {
+          bgClips.forEach(c => { c._audioBuf = null; });
+          try { if (audioEncoder && audioEncoder.state !== 'closed') audioEncoder.close(); } catch {}
+          try { if (videoEncoder && videoEncoder.state !== 'closed') videoEncoder.close(); } catch {}
           fallbackReason = err?.message || 'encoder error';
           console.warn('WebCodecs MP4 fallback triggered:', err);
           status.textContent = `MP4 encoder fallback (${fallbackReason}) — switching to recorder...`;
@@ -3221,19 +3398,53 @@
 
       const fallbackAudioCtx = new AudioCtx();
       const dest = fallbackAudioCtx.createMediaStreamDestination();
+      const fallbackLimiter = fallbackAudioCtx.createDynamicsCompressor();
+      fallbackLimiter.threshold.value = -1.5;
+      fallbackLimiter.knee.value = 6;
+      fallbackLimiter.ratio.value = 12;
+      fallbackLimiter.attack.value = 0.003;
+      fallbackLimiter.release.value = 0.08;
+      fallbackLimiter.connect(dest);
 
-      exportVideos.forEach(v => {
+      const bgGains = exportVideos.map(v => {
+        v.pause();
         v.muted = audioMix.bg <= 0.001;
-        v.volume = Math.min(1, audioMix.bg);
-        v.play().catch(() => {});
+        v.volume = 1;
+        let vGain = null;
         try {
           const vSrc = fallbackAudioCtx.createMediaElementSource(v);
-          const vGain = fallbackAudioCtx.createGain();
-          vGain.gain.value = audioMix.bg;
+          vGain = fallbackAudioCtx.createGain();
+          vGain.gain.value = 0;
           vSrc.connect(vGain);
-          vGain.connect(dest);
+          vGain.connect(fallbackLimiter);
         } catch {}
+        return vGain;
       });
+      let lastFallbackClipIdx = -99;
+      function syncFallbackBgClip(elapsed) {
+        if (!exportVideos.length) return -1;
+        const { idx, posInSlot } = clipAt(elapsed);
+        if (idx !== lastFallbackClipIdx) {
+          lastFallbackClipIdx = idx;
+          exportVideos.forEach((v, i) => {
+            if (i === idx && idx >= 0) {
+              if (bgGains[i]) bgGains[i].gain.value = audioMix.bg;
+              try {
+                if (isFinite(v.duration) && v.duration > 0) {
+                  v.currentTime = ((posInSlot % v.duration) + v.duration) % v.duration;
+                }
+              } catch {}
+              v.muted = audioMix.bg <= 0.001;
+              v.play().catch(() => {});
+            } else {
+              if (bgGains[i]) bgGains[i].gain.value = 0;
+              v.muted = true;
+              v.pause();
+            }
+          });
+        }
+        return idx;
+      }
 
       const stream = outCanvas.captureStream(outFps);
       dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
@@ -3271,14 +3482,22 @@
 
         src.connect(gain);
 
-        gain.connect(dest);
+        gain.connect(fallbackLimiter);
         src.start(fallbackAudioCtx.currentTime + seg.start);
       }
 
       const t0 = performance.now();
-      function frame(now) {
-        const elapsed = (now - t0) / 1000;
-        if (elapsed >= cursor) { recorder.stop(); return; }
+      let stopped = false;
+      function drawFallbackFrame() {
+        if (stopped) return;
+        const elapsed = (performance.now() - t0) / 1000;
+        if (elapsed >= cursor) {
+          stopped = true;
+          clearInterval(hiddenTimer);
+          recorder.stop();
+          return;
+        }
+        const curIdx = syncFallbackBgClip(elapsed);
         masterCtx.globalCompositeOperation = 'source-over';
         masterCtx.globalAlpha = 1;
         masterCtx.shadowBlur = 0;
@@ -3295,14 +3514,23 @@
 
         stageCtx.clearRect(0, 0, W, H);
         stageCtx.drawImage(masterCanvas, 0, 0);
-        const clipNum = exportVideos.length ? ` | Clip ${clipAt(elapsed).idx + 1}/${exportVideos.length}` : '';
+        const clipNum = exportVideos.length ? (curIdx >= 0 ? ` | Clip ${curIdx + 1}/${exportVideos.length}` : ' | Gradient') : '';
         status.textContent = `Exporting (${preset.badge} ${outFps}fps)... ${Math.min(100, Math.round((elapsed / cursor) * 100))}%${clipNum}`;
-        requestAnimationFrame(frame);
       }
-      requestAnimationFrame(frame);
+      function rafLoop() {
+        if (stopped) return;
+        if (!document.hidden) drawFallbackFrame();
+        if (!stopped) requestAnimationFrame(rafLoop);
+      }
+      const hiddenTimer = setInterval(() => {
+        if (!stopped && document.hidden) drawFallbackFrame();
+      }, Math.max(33, Math.round(1000 / Math.min(outFps, 30))));
+      requestAnimationFrame(rafLoop);
       await done;
+      clearInterval(hiddenTimer);
 
       exportVideos.forEach(v => { v.pause(); v.removeAttribute('src'); v.load(); });
+      bgClips.forEach(c => { c._audioBuf = null; });
       decodeCtx.close().catch(() => {});
       fallbackAudioCtx.close().catch(() => {});
 
